@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowRight, ChevronDown, Eye, EyeOff, Users } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -16,17 +16,6 @@ const schema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
-const DEMO_ACCOUNTS = [
-  { label: 'Super Admin', email: 'admin@segueit.com' },
-  { label: 'HR Admin', email: 'hr@segueit.com' },
-  { label: 'Manager', email: 'manager@segueit.com' },
-  { label: 'Employee', email: 'employee@segueit.com' },
-  { label: 'Payroll', email: 'payroll@segueit.com' },
-  { label: 'Finance', email: 'finance@segueit.com' },
-  { label: 'Recruiter', email: 'recruiter@segueit.com' },
-  { label: 'IT Admin', email: 'it@segueit.com' },
-];
-
 export function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
@@ -35,9 +24,14 @@ export function LoginForm() {
   const form = useForm({ resolver: zodResolver(schema), defaultValues: { email: '', password: '' } });
 
   const onSubmit = form.handleSubmit(async (values) => {
-    await login.mutateAsync(values);
+    const result = await login.mutateAsync(values);
     const next = params.get('next');
-    router.replace(next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard');
+    const safeNext = next && next.startsWith('/') && !next.startsWith('//') ? next : null;
+    if (result.kind === 'root') {
+      router.replace(safeNext?.startsWith('/platform') ? safeNext : '/platform');
+    } else {
+      router.replace(safeNext && !safeNext.startsWith('/platform') ? safeNext : '/dashboard');
+    }
   });
 
   return (
@@ -82,29 +76,7 @@ export function LoginForm() {
         </Button>
       </form>
 
-      <details className="group/demo mt-8 border-t border-border">
-        <summary className="flex cursor-pointer list-none items-center gap-2 py-4 text-sm font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
-          <Users className="size-4" aria-hidden /> Demo accounts
-          <ChevronDown className="ml-auto size-4 group-open/demo:rotate-180 motion-safe:transition-transform" aria-hidden />
-        </summary>
-        <p className="mb-3 text-xs text-muted-foreground">Demo password <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-foreground">Segue@123</code></p>
-        <div className="grid grid-cols-2 gap-1.5">
-          {DEMO_ACCOUNTS.map((a) => (
-            <button
-              key={a.email}
-              type="button"
-              onClick={() => {
-                form.setValue('email', a.email);
-                form.setValue('password', 'Segue@123');
-              }}
-              className="group flex cursor-pointer items-center justify-between rounded-md border border-border bg-card px-2.5 py-1.5 text-left text-xs transition-colors hover:border-primary hover:bg-primary-soft"
-            >
-              <span className="font-medium">{a.label}</span>
-              <ArrowRight className="size-3 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 motion-safe:transition-opacity" />
-            </button>
-          ))}
-        </div>
-      </details>
+      <p className="mt-8 border-t border-border pt-5 text-xs leading-5 text-muted-foreground">Use the email your administrator gave you. You are taken to your organization&apos;s workspace automatically.</p>
     </div>
   );
 }

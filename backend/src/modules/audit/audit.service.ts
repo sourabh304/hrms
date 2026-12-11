@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { paginated, skipOf } from '../../common/dto/pagination.dto.js';
+import { currentTenant } from '../../tenancy/tenant-context.js';
 import { AuditQueryDto } from './dto/audit-query.dto.js';
 import { AuditLog } from './entities/audit-log.entity.js';
 
@@ -11,9 +12,9 @@ export class AuditService {
 
   constructor(@InjectRepository(AuditLog) private readonly repo: Repository<AuditLog>) {}
 
-  /** Fire-and-forget: auditing must never break the request it records. */
   /** Never throws: a failed audit write is logged, not surfaced to the caller. */
   async record(entry: Partial<AuditLog>): Promise<void> {
+    if (!currentTenant()) return;
     await this.repo.save(this.repo.create(entry)).catch((err) => this.logger.warn(err.message));
   }
 

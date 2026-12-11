@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
+import { TenantOrmModule } from '../../tenancy/tenant-orm.module.js';
 import { Employee } from '../employees/entities/employee.entity.js';
 import { CompanySettings } from './entities/company-settings.entity.js';
 import { Department } from './entities/department.entity.js';
@@ -9,7 +9,7 @@ import { OrganizationController } from './organization.controller.js';
 import { OrganizationService } from './organization.service.js';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Department, Designation, Location, CompanySettings, Employee])],
+  imports: [TenantOrmModule.forFeature([Department, Designation, Location, CompanySettings, Employee])],
   controllers: [OrganizationController],
   providers: [OrganizationService],
   exports: [OrganizationService],

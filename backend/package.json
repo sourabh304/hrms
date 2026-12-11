@@ -1,7 +1,7 @@
 {
   "name": "segue-hrms-api",
   "version": "0.0.1",
-  "description": "Segue HRMS — NestJS API",
+  "description": "Segue HRMS \u2014 NestJS API",
   "author": "",
   "private": true,
   "license": "UNLICENSED",
@@ -18,8 +18,9 @@
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
-    "seed": "nest build && node dist/database/seed.js",
-    "db:sync": "nest build && node dist/database/sync.js"
+    "db:sync": "nest build && node dist/database/sync.js",
+    "root:create": "nest build && node dist/database/root.js create",
+    "root:reset-password": "nest build && node dist/database/root.js reset"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",

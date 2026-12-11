@@ -12,26 +12,66 @@ import { EmptyState, PageHeader, PersonCell, Skeleton } from '@/components/ui/mi
 import { Pagination, Table, TBody, TD, TH, THead, TR } from '@/components/ui/table';
 import { Tabs } from '@/components/ui/tabs';
 import { useAccess } from '@/features/auth/api';
-import { PERMISSIONS, ROLES, type Role } from '@/features/auth/types';
+import { PERMISSIONS, ROLES, type Permission, type Role } from '@/features/auth/types';
 import { useSettings, useUpdateSettings, type CompanySettings } from '@/features/organization/api';
 import { usePolicies, useUpdatePolicy } from '@/features/workflow/api';
 import { WORKFLOW_LABELS, type PolicyStep, type WorkflowPolicy } from '@/features/workflow/types';
 import { MONTHS } from '@/lib/options';
-import { humanize, timeAgo } from '@/lib/utils';
-import { useResetPassword, useRoleMatrix, useSetUserStatus, useUpdateRoles, useUsers, type UserAccount } from '../api';
+import { cn, errorMessage, humanize, timeAgo } from '@/lib/utils';
+import { useDeleteCustomRole, useResetPassword, useRoles, useSaveCustomRole, useSetUserStatus, useUpdateRoles, useUsers, type CustomRole, type CustomRoleInput, type RolesOverview, type UserAccount } from '../api';
+
+const ROLE_COLORS = ['#6366f1', '#0ea5e9', '#14b8a6', '#22c55e', '#f59e0b', '#ef4444', '#ec4899', '#8b5cf6', '#64748b'];
+
+function RolePill({ role }: { role: Pick<CustomRole, 'name' | 'color'> }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-white" style={{ backgroundColor: role.color }}>
+      {role.name}
+    </span>
+  );
+}
 
 function RolesModal({ user, onClose }: { user: UserAccount; onClose: () => void }) {
   const update = useUpdateRoles();
+  const { data: overview } = useRoles();
+  const { user: me, can } = useAccess();
   const [roles, setRoles] = useState<Role[]>(user.roles);
+  const [custom, setCustom] = useState<string[]>(user.customRoles.map((r) => r.id));
+  const isSuper = !!me?.roles.includes('SUPER_ADMIN');
+  const activeCustom = (overview?.custom ?? []).filter((r) => r.isActive || custom.includes(r.id));
+
+  // What the user will be able to do, for a quick check before saving.
+  const effective = new Set<string>();
+  for (const r of overview?.builtIn ?? []) if (roles.includes(r.role)) r.permissions.forEach((p) => effective.add(p));
+  for (const c of overview?.custom ?? []) {
+    if (!custom.includes(c.id) || !c.isActive) continue;
+    c.permissions.forEach((p) => effective.add(p));
+    for (const r of overview?.builtIn ?? []) if (c.inheritsRoles.includes(r.role)) r.permissions.forEach((p) => effective.add(p));
+  }
+
   return (
-    <Modal open onClose={onClose} title={`Roles — ${user.employee?.fullName ?? user.email}`} description="Permissions are the union of all assigned roles."
-      footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={update.isPending} onClick={async () => { await update.mutateAsync({ id: user.id, roles }); toast.success('Roles updated'); onClose(); }}>Save</Button></>}>
+    <Modal open onClose={onClose} size="lg" title={`Access — ${user.employee?.fullName ?? user.email}`} description="Permissions are the union of all built-in and custom roles."
+      footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={update.isPending} onClick={async () => { try { await update.mutateAsync({ id: user.id, roles, customRoleIds: custom }); toast.success('Access updated'); onClose(); } catch (e) { toast.error(errorMessage(e)); } }}>Save</Button></>}>
+      <p className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Built-in roles</p>
       <div className="grid grid-cols-2 gap-2">
         {ROLES.map((r) => (
-          <Checkbox key={r} className="rounded-lg border border-border px-3 py-2" label={humanize(r)} checked={roles.includes(r)} disabled={r === 'EMPLOYEE'}
+          <Checkbox key={r} className="rounded-lg border border-border px-3 py-2" label={humanize(r)} checked={roles.includes(r)} disabled={r === 'EMPLOYEE' || (r === 'SUPER_ADMIN' && !isSuper)}
             onChange={(e) => setRoles(e.target.checked ? [...roles, r] : roles.filter((x) => x !== r))} />
         ))}
       </div>
+      <p className="mt-5 mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Custom roles</p>
+      {activeCustom.length ? (
+        <div className="grid grid-cols-2 gap-2">
+          {activeCustom.map((r) => (
+            <label key={r.id} className="flex cursor-pointer items-start gap-2 rounded-lg border border-border px-3 py-2 text-sm">
+              <input type="checkbox" className="mt-0.5 h-4 w-4 accent-primary" checked={custom.includes(r.id)} onChange={(e) => setCustom(e.target.checked ? [...custom, r.id] : custom.filter((x) => x !== r.id))} />
+              <span className="min-w-0"><RolePill role={r} />{r.description && <span className="mt-1 block text-xs text-muted-foreground">{r.description}</span>}</span>
+            </label>
+          ))}
+        </div>
+      ) : (
+        <p className="rounded-lg border border-dashed border-border px-3 py-3 text-xs text-muted-foreground">No custom roles yet.{can(PERMISSIONS.ROLE_MANAGE) ? ' Create one in the Custom roles tab.' : ''}</p>
+      )}
+      <p className="mt-5 text-xs text-muted-foreground">Resulting access: <span className="font-medium text-foreground">{effective.size}</span> of {overview?.permissions.length ?? 0} permissions{!isSuper && '. You can only grant permissions you hold yourself.'}</p>
     </Modal>
   );
 }
@@ -40,18 +80,24 @@ function UsersTab() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [role, setRole] = useState('');
-  const { data, isLoading } = useUsers({ page, search: search || undefined, role: role || undefined });
+  const { data: overview } = useRoles();
+  const isCustom = role.startsWith('custom:');
+  const { data, isLoading } = useUsers({ page, search: search || undefined, role: !isCustom ? role || undefined : undefined, customRoleId: isCustom ? role.slice(7) : undefined });
   const setStatus = useSetUserStatus();
   const reset = useResetPassword();
   const { user: me } = useAccess();
   const [editing, setEditing] = useState<UserAccount | null>(null);
   const [temp, setTemp] = useState<{ email: string; password: string } | null>(null);
+  const roleOptions = [
+    ...ROLES.map((r) => ({ value: r, label: humanize(r) })),
+    ...(overview?.custom ?? []).map((r) => ({ value: `custom:${r.id}`, label: `${r.name} (custom)` })),
+  ];
 
   return (
     <Card>
       <div className="flex flex-wrap gap-3 border-b border-border p-3">
         <div className="relative w-64"><Search className="absolute top-2.5 left-3 h-4 w-4 text-muted-foreground" /><Input className="pl-9" placeholder="Search users" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} /></div>
-        <Select className="w-48" placeholder="All roles" value={role} onChange={(e) => { setRole(e.target.value); setPage(1); }} options={ROLES.map((r) => ({ value: r, label: humanize(r) }))} />
+        <Select className="w-56" placeholder="All roles" value={role} onChange={(e) => { setRole(e.target.value); setPage(1); }} options={roleOptions} />
       </div>
       <Table>
         <THead><tr><TH>User</TH><TH>Roles</TH><TH>Last sign-in</TH><TH>Status</TH><TH /></tr></THead>
@@ -60,16 +106,17 @@ function UsersTab() {
           {data?.data.map((u) => (
             <TR key={u.id}>
               <TD><PersonCell name={u.employee?.fullName ?? u.email} src={u.employee?.avatarUrl} subtitle={u.email} /></TD>
-              <TD><div className="flex flex-wrap gap-1">{u.roles.filter((r) => r !== 'EMPLOYEE').map((r) => <Badge key={r} variant="primary">{humanize(r)}</Badge>)}{u.roles.length === 1 && <Badge>Employee</Badge>}</div></TD>
+              <TD><div className="flex flex-wrap gap-1">{u.roles.filter((r) => r !== 'EMPLOYEE').map((r) => <Badge key={r} variant="primary">{humanize(r)}</Badge>)}{u.customRoles.map((r) => <RolePill key={r.id} role={r} />)}{u.roles.length === 1 && !u.customRoles.length && <Badge>Employee</Badge>}</div></TD>
               <TD className="text-muted-foreground">{u.lastLoginAt ? timeAgo(u.lastLoginAt) : 'Never'}</TD>
               <TD><StatusBadge status={u.isActive ? 'ACTIVE' : 'CLOSED'} label={u.isActive ? 'Active' : 'Deactivated'} /></TD>
               <TD className="text-right whitespace-nowrap">
-                <Button size="sm" variant="ghost" onClick={() => setEditing(u)}><UserCog className="h-3.5 w-3.5" /> Roles</Button>
-                <Button size="sm" variant="ghost" onClick={async () => { const r = await reset.mutateAsync(u.id); setTemp({ email: u.email, password: r.temporaryPassword }); }}><KeyRound className="h-3.5 w-3.5" /> Reset</Button>
-                {u.id !== me?.id && <Button size="sm" variant="ghost" className={u.isActive ? 'text-danger' : ''} onClick={async () => { await setStatus.mutateAsync({ id: u.id, isActive: !u.isActive }); toast.success(u.isActive ? 'User deactivated' : 'User reactivated'); }}>{u.isActive ? 'Deactivate' : 'Activate'}</Button>}
+                <Button size="sm" variant="ghost" onClick={() => setEditing(u)}><UserCog className="h-3.5 w-3.5" /> Access</Button>
+                <Button size="sm" variant="ghost" onClick={async () => { try { const r = await reset.mutateAsync(u.id); setTemp({ email: u.email, password: r.temporaryPassword }); } catch (e) { toast.error(errorMessage(e)); } }}><KeyRound className="h-3.5 w-3.5" /> Reset</Button>
+                {u.id !== me?.id && <Button size="sm" variant="ghost" className={u.isActive ? 'text-danger' : ''} onClick={async () => { try { await setStatus.mutateAsync({ id: u.id, isActive: !u.isActive }); toast.success(u.isActive ? 'User deactivated' : 'User reactivated'); } catch (e) { toast.error(errorMessage(e)); } }}>{u.isActive ? 'Deactivate' : 'Activate'}</Button>}
               </TD>
             </TR>
           ))}
+          {data && !data.data.length && <tr><TD colSpan={5}><EmptyState title="No users found" description="User accounts are created when you add an employee with 'Create login'." /></TD></tr>}
         </TBody>
       </Table>
       {data && <Pagination page={page} totalPages={data.meta.totalPages} total={data.meta.total} onPage={setPage} />}
@@ -84,19 +131,152 @@ function UsersTab() {
   );
 }
 
+function CustomRoleModal({ role, overview, onClose }: { role: CustomRole | null; overview: RolesOverview; onClose: () => void }) {
+  const save = useSaveCustomRole();
+  const [f, setF] = useState<CustomRoleInput>({
+    name: role?.name ?? '',
+    description: role?.description ?? '',
+    color: role?.color ?? ROLE_COLORS[0],
+    inheritsRoles: role?.inheritsRoles ?? [],
+    permissions: role?.permissions ?? [],
+    isActive: role?.isActive ?? true,
+  });
+  const inherited = new Set<Permission>();
+  for (const b of overview.builtIn) if (f.inheritsRoles.includes(b.role)) b.permissions.forEach((p) => inherited.add(p));
+  const groups = [...new Set(overview.permissions.map((p) => p.group))];
+  const total = new Set([...inherited, ...f.permissions]).size;
+  const toggle = (p: Permission, on: boolean) => setF({ ...f, permissions: on ? [...f.permissions, p] : f.permissions.filter((x) => x !== p) });
+
+  return (
+    <Modal open onClose={onClose} size="xl" title={role ? `Edit role — ${role.name}` : 'New custom role'} description="Combine built-in roles for people who wear several hats, then fine-tune individual permissions."
+      footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={f.name.trim().length < 2} loading={save.isPending} onClick={async () => {
+        try { await save.mutateAsync({ ...f, description: f.description || null, id: role?.id }); toast.success(role ? 'Role updated' : 'Role created'); onClose(); } catch (e) { toast.error(errorMessage(e)); }
+      }}>{role ? 'Save role' : 'Create role'}</Button></>}>
+      <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
+        <Field label="Role name" required><Input value={f.name} maxLength={80} placeholder="e.g. HR & Finance Lead" onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+        <Field label="Color">
+          <div className="flex h-9 items-center gap-1.5">
+            {ROLE_COLORS.map((c) => (
+              <button key={c} type="button" aria-label={`Color ${c}`} onClick={() => setF({ ...f, color: c })} className={cn('h-6 w-6 cursor-pointer rounded-full ring-offset-2 ring-offset-card', f.color === c && 'ring-2 ring-foreground')} style={{ backgroundColor: c }} />
+            ))}
+          </div>
+        </Field>
+      </div>
+      <Field label="Description" className="mt-4"><Input value={f.description ?? ''} maxLength={300} placeholder="Who should get this role and why" onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
+
+      <p className="mt-5 mb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">1 · Include built-in roles</p>
+      <p className="mb-2 text-xs text-muted-foreground">Holders also receive approvals and notifications meant for these roles.</p>
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+        {overview.builtIn.filter((b) => b.role !== 'EMPLOYEE').map((b) => (
+          <label key={b.role} title={b.description} className={cn('flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm', f.inheritsRoles.includes(b.role) ? 'border-primary bg-primary-soft/50' : 'border-border')}>
+            <input type="checkbox" className="mt-0.5 h-4 w-4 accent-primary" checked={f.inheritsRoles.includes(b.role)} onChange={(e) => setF({ ...f, inheritsRoles: e.target.checked ? [...f.inheritsRoles, b.role] : f.inheritsRoles.filter((x) => x !== b.role) })} />
+            <span><span className="font-medium">{humanize(b.role)}</span><span className="block text-[11px] leading-4 text-muted-foreground">{b.permissions.length} permissions</span></span>
+          </label>
+        ))}
+      </div>
+
+      <p className="mt-5 mb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">2 · Add individual permissions</p>
+      <p className="mb-2 text-xs text-muted-foreground">Ticked and greyed out = already included through a built-in role above.</p>
+      <div className="grid gap-3 md:grid-cols-2">
+        {groups.map((g) => (
+          <div key={g} className="rounded-lg border border-border p-3">
+            <p className="mb-2 text-xs font-semibold">{g}</p>
+            <div className="space-y-2">
+              {overview.permissions.filter((p) => p.group === g).map((p) => {
+                const viaRole = inherited.has(p.permission);
+                return (
+                  <label key={p.permission} className={cn('flex items-start gap-2 text-sm', viaRole ? 'opacity-60' : 'cursor-pointer')}>
+                    <input type="checkbox" className="mt-0.5 h-4 w-4 accent-primary" disabled={viaRole} checked={viaRole || f.permissions.includes(p.permission)} onChange={(e) => toggle(p.permission, e.target.checked)} />
+                    <span><span className="font-medium">{p.label}</span><span className="block text-xs text-muted-foreground">{p.description}</span></span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2 text-xs">
+        <span>Preview: <RolePill role={{ name: f.name || 'New role', color: f.color }} /> grants <strong>{total}</strong> of {overview.permissions.length} permissions plus employee self-service.</span>
+        <Checkbox label="Active" checked={f.isActive} onChange={(e) => setF({ ...f, isActive: e.target.checked })} />
+      </div>
+    </Modal>
+  );
+}
+
+function CustomRolesTab() {
+  const { data, isLoading } = useRoles();
+  const remove = useDeleteCustomRole();
+  const { can } = useAccess();
+  const canManage = can(PERMISSIONS.ROLE_MANAGE);
+  const [editing, setEditing] = useState<CustomRole | 'new' | null>(null);
+  if (isLoading || !data) return <Skeleton className="h-64" />;
+  const label = (p: Permission) => data.permissions.find((x) => x.permission === p)?.label ?? p;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-2xl text-sm text-muted-foreground">Custom roles let one person hold several responsibilities (for example HR and Finance) or get a precise set of permissions. Assign them from <strong>Users &amp; access</strong>.{!canManage && ' Only super admins can create or edit custom roles.'}</p>
+        {canManage && <Button onClick={() => setEditing('new')}><Plus className="h-4 w-4" /> New custom role</Button>}
+      </div>
+      {!data.custom.length && <Card><EmptyState icon={ShieldCheck} title="No custom roles yet" description="Create a role such as “HR & Finance Lead” or “Office Manager”." action={canManage ? <Button onClick={() => setEditing('new')}><Plus className="h-4 w-4" /> New custom role</Button> : undefined} /></Card>}
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {data.custom.map((r) => (
+          <Card key={r.id} className="flex flex-col">
+            <div className="h-1.5 rounded-t-xl" style={{ backgroundColor: r.color }} />
+            <CardContent className="flex-1 space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="truncate font-semibold">{r.name}</h3>
+                  <p className="text-xs text-muted-foreground">{r.userCount ?? 0} user{r.userCount === 1 ? '' : 's'}{!r.isActive && ' · inactive'}</p>
+                </div>
+                {!r.isActive && <Badge>Inactive</Badge>}
+              </div>
+              {r.description && <p className="text-sm text-muted-foreground">{r.description}</p>}
+              {!!r.inheritsRoles.length && (
+                <div><p className="mb-1 text-[11px] font-semibold text-muted-foreground uppercase">Includes</p><div className="flex flex-wrap gap-1">{r.inheritsRoles.map((x) => <Badge key={x} variant="primary">{humanize(x)}</Badge>)}</div></div>
+              )}
+              {!!r.permissions.length && (
+                <div><p className="mb-1 text-[11px] font-semibold text-muted-foreground uppercase">Extra permissions</p><div className="flex flex-wrap gap-1">{r.permissions.map((p) => <Badge key={p}>{label(p)}</Badge>)}</div></div>
+              )}
+            </CardContent>
+            {canManage && (
+              <CardFooter className="justify-between">
+                <Button size="sm" variant="ghost" className="text-danger" onClick={async () => {
+                  if (!window.confirm(`Delete the role "${r.name}"? ${r.userCount ?? 0} user(s) will lose it.`)) return;
+                  try { await remove.mutateAsync(r.id); toast.success('Role deleted'); } catch (e) { toast.error(errorMessage(e)); }
+                }}><Trash2 className="h-3.5 w-3.5" /> Delete</Button>
+                <Button size="sm" variant="outline" onClick={() => setEditing(r)}>Edit</Button>
+              </CardFooter>
+            )}
+          </Card>
+        ))}
+      </div>
+      {editing && <CustomRoleModal role={editing === 'new' ? null : editing} overview={data} onClose={() => setEditing(null)} />}
+    </div>
+  );
+}
+
 function RoleMatrix() {
-  const { data = [] } = useRoleMatrix();
-  const perms = Object.values(PERMISSIONS);
+  const { data } = useRoles();
+  if (!data) return <Skeleton className="h-64" />;
+  const columns = [
+    ...data.builtIn.map((r) => ({ key: r.role, name: humanize(r.role), color: null as string | null, perms: new Set<string>(r.permissions) })),
+    ...data.custom.map((c) => {
+      const perms = new Set<string>(c.permissions);
+      for (const b of data.builtIn) if (c.inheritsRoles.includes(b.role)) b.permissions.forEach((p) => perms.add(p));
+      return { key: c.id, name: c.name, color: c.color, perms };
+    }),
+  ];
   return (
     <Card>
-      <CardHeader title="Role permission matrix" description="Every employee also has self-service access; manager access is derived from the reporting line." />
+      <CardHeader title="Role permission matrix" description="Every employee also has self-service access; manager access is derived from the reporting line. Custom roles are shown with their color." />
       <Table className="text-xs">
-        <THead><tr><TH>Permission</TH>{data.map((r) => <TH key={r.role} className="text-center">{humanize(r.role)}</TH>)}</tr></THead>
+        <THead><tr><TH>Permission</TH>{columns.map((c) => <TH key={c.key} className="text-center">{c.color ? <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: c.color }} />{c.name}</span> : c.name}</TH>)}</tr></THead>
         <TBody>
-          {perms.map((p) => (
-            <TR key={p}>
-              <TD className="font-mono">{p}</TD>
-              {data.map((r) => <TD key={r.role} className="text-center">{r.permissions.includes(p) ? <Check className="mx-auto h-4 w-4 text-success" aria-label="granted" /> : <span className="text-muted-foreground/40">—</span>}</TD>)}
+          {data.permissions.map((p) => (
+            <TR key={p.permission}>
+              <TD><span className="font-medium">{p.label}</span><span className="block font-mono text-[10px] text-muted-foreground">{p.permission}</span></TD>
+              {columns.map((c) => <TD key={c.key} className="text-center">{c.perms.has(p.permission) ? <Check className="mx-auto h-4 w-4 text-success" aria-label="granted" /> : <span className="text-muted-foreground/40">—</span>}</TD>)}
             </TR>
           ))}
         </TBody>
@@ -245,6 +425,7 @@ export function SettingsPage() {
   const { can } = useAccess();
   const tabs = [
     { value: 'users', label: 'Users & access', hidden: !can(PERMISSIONS.USER_MANAGE) },
+    { value: 'custom-roles', label: 'Custom roles', hidden: !can(PERMISSIONS.USER_MANAGE) },
     { value: 'roles', label: 'Role matrix', hidden: !can(PERMISSIONS.USER_MANAGE) },
     { value: 'workflows', label: 'Approval workflows', hidden: !can(PERMISSIONS.WORKFLOW_MANAGE) },
     { value: 'company', label: 'Company', hidden: !can(PERMISSIONS.ORG_MANAGE) },
@@ -255,6 +436,7 @@ export function SettingsPage() {
       <PageHeader title="Settings" description="Administer access, business processes and company-wide configuration." actions={<Badge variant="primary"><ShieldCheck className="h-3 w-3" /> Changes are audited</Badge>} />
       <Tabs className="mb-6" value={tab} onChange={setTab} tabs={tabs} />
       {tab === 'users' && <UsersTab />}
+      {tab === 'custom-roles' && <CustomRolesTab />}
       {tab === 'roles' && <RoleMatrix />}
       {tab === 'workflows' && <WorkflowsTab />}
       {tab === 'company' && <CompanyTab />}

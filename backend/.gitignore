@@ -3,5 +3,6 @@ dist
 coverage
 .env
 data/*.sqlite*
+data/workspaces/
 uploads/
 *.log

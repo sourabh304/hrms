@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { get, post } from '@/lib/api-client';
-import type { Permission, SessionUser } from './types';
+import type { LoginResult, Permission, SessionUser } from './types';
 
 export const sessionKey = ['session'] as const;
 
@@ -26,8 +26,11 @@ export function useAccess() {
 export function useLogin() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { email: string; password: string }) => post<{ user: SessionUser }>('/auth/login', body),
-    onSuccess: ({ user }) => qc.setQueryData(sessionKey, user),
+    mutationFn: (body: { email: string; password: string }) => post<LoginResult>('/auth/login', body),
+    onSuccess: (result) => {
+      qc.clear();
+      if (result.kind === 'workspace') qc.setQueryData(sessionKey, result.user);
+    },
   });
 }
 
@@ -38,6 +41,18 @@ export function useLogout() {
     onSettled: () => {
       qc.clear();
       window.location.replace('/login');
+    },
+  });
+}
+
+/** Leave a support session and go back to the root console. */
+export function useExitSupport() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => post('/auth/logout'),
+    onSettled: () => {
+      qc.clear();
+      window.location.replace('/platform');
     },
   });
 }

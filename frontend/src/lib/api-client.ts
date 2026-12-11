@@ -21,6 +21,8 @@ interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   query?: Query;
+  /** Public careers pages name their workspace with this header. */
+  workspace?: string;
 }
 
 export interface Paginated<T> {
@@ -28,16 +30,22 @@ export interface Paginated<T> {
   meta: { total: number; page: number; limit: number; totalPages: number };
 }
 
-let refreshing: Promise<boolean> | null = null;
+const refreshing = new Map<string, Promise<boolean>>();
 
-function refreshSession(): Promise<boolean> {
-  refreshing ??= fetch(`${BASE}/auth/refresh`, { method: 'POST', credentials: 'include' })
-    .then((r) => r.ok)
-    .catch(() => false)
-    .finally(() => {
-      setTimeout(() => (refreshing = null), 0);
-    });
-  return refreshing;
+/** Workspace and platform (root) sessions refresh separately. */
+function refreshSession(platform: boolean): Promise<boolean> {
+  const url = platform ? `${BASE}/platform/auth/refresh` : `${BASE}/auth/refresh`;
+  let pending = refreshing.get(url);
+  if (!pending) {
+    pending = fetch(url, { method: 'POST', credentials: 'include' })
+      .then((r) => r.ok)
+      .catch(() => false)
+      .finally(() => {
+        setTimeout(() => refreshing.delete(url), 0);
+      });
+    refreshing.set(url, pending);
+  }
+  return pending;
 }
 
 function toQueryString(query?: Query) {
@@ -62,14 +70,17 @@ export async function api<T = unknown>(path: string, options: RequestOptions = {
   const init: RequestInit = {
     method: options.method ?? 'GET',
     credentials: 'include',
-    headers: isForm || options.body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    headers: {
+      ...(isForm || options.body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      ...(options.workspace ? { 'X-Workspace': options.workspace } : {}),
+    },
     body: isForm ? (options.body as FormData) : options.body !== undefined ? JSON.stringify(options.body) : undefined,
   };
 
   let res = await fetch(url, init);
-  const isAuthCall = path.startsWith('/auth/login') || path.startsWith('/auth/refresh');
-  if (res.status === 401 && !isAuthCall) {
-    if (await refreshSession()) res = await fetch(url, init);
+  const isAuthCall = /^\/(platform\/)?auth\/(login|refresh|logout)/.test(path);
+  if (res.status === 401 && !isAuthCall && !options.workspace) {
+    if (await refreshSession(path.startsWith('/platform'))) res = await fetch(url, init);
     if (res.status === 401) redirectToLogin();
   }
 
@@ -84,6 +95,9 @@ export async function api<T = unknown>(path: string, options: RequestOptions = {
 }
 
 export const get = <T>(path: string, query?: Query) => api<T>(path, { query });
+/** Requests from the public careers site of one workspace. */
+export const publicGet = <T>(workspace: string, path: string) => api<T>(path, { workspace });
+export const publicPost = <T>(workspace: string, path: string, body?: unknown) => api<T>(path, { method: 'POST', body: body ?? {}, workspace });
 export const post = <T>(path: string, body?: unknown) => api<T>(path, { method: 'POST', body: body ?? {} });
 export const put = <T>(path: string, body?: unknown) => api<T>(path, { method: 'PUT', body });
 export const patch = <T>(path: string, body?: unknown) => api<T>(path, { method: 'PATCH', body });

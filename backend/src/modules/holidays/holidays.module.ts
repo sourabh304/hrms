@@ -1,12 +1,12 @@
 import { Module } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
+import { TenantOrmModule } from '../../tenancy/tenant-orm.module.js';
 import { CompanySettings } from '../organization/entities/company-settings.entity.js';
 import { CalendarService } from './calendar.service.js';
 import { Holiday } from './entities/holiday.entity.js';
 import { HolidaysController } from './holidays.controller.js';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Holiday, CompanySettings])],
+  imports: [TenantOrmModule.forFeature([Holiday, CompanySettings])],
   controllers: [HolidaysController],
   providers: [CalendarService],
   exports: [CalendarService],

@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
+import { TenantOrmModule } from '../../tenancy/tenant-orm.module.js';
 import { Employee } from '../employees/entities/employee.entity.js';
 import { EmploymentEvent } from '../employees/entities/employment-event.entity.js';
 import { HolidaysModule } from '../holidays/holidays.module.js';
@@ -13,7 +13,7 @@ import { PayrollService } from './payroll.service.js';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([SalaryStructure, PayrollRun, Payslip, Employee, LeaveRequest, EmploymentEvent]),
+    TenantOrmModule.forFeature([SalaryStructure, PayrollRun, Payslip, Employee, LeaveRequest, EmploymentEvent]),
     HolidaysModule,
     OrganizationModule,
   ],

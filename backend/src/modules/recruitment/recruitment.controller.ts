@@ -1,3 +1,4 @@
+import { requireTenant } from '../../tenancy/tenant-context.js';
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
@@ -174,6 +175,13 @@ export class RecruitmentController {
 @Controller('careers')
 export class CareersController {
   constructor(private readonly recruitment: RecruitmentService) {}
+
+  /** Name of the company whose careers site this is (from the X-Workspace header). */
+  @Get('company')
+  company() {
+    const { workspace } = requireTenant();
+    return { name: workspace.name, slug: workspace.slug };
+  }
 
   @Get('jobs')
   jobs() {

@@ -62,9 +62,9 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </nav>
 
-      <div className="relative flex items-center justify-between border-t border-sidebar-border px-5 py-3 text-[11px] text-sidebar-muted">
-        <span>Segue HRMS</span>
-        <span className="rounded border border-sidebar-border px-1.5 py-px">v1.0</span>
+      <div className="relative flex items-center justify-between gap-2 border-t border-sidebar-border px-5 py-3 text-[11px] text-sidebar-muted">
+        <span className="truncate" title={user?.workspace.name}>{user?.workspace.name ?? 'Segue HRMS'}</span>
+        <span className="shrink-0 rounded border border-sidebar-border px-1.5 py-px">v1.1</span>
       </div>
     </aside>
   );

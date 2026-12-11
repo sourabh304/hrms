@@ -12,13 +12,14 @@ import {
   UpdateSettingsDto,
 } from './dto/organization.dto.js';
 import { CompanySettings } from './entities/company-settings.entity.js';
+import { requireTenant } from '../../tenancy/tenant-context.js';
 import { Department } from './entities/department.entity.js';
 import { Designation } from './entities/designation.entity.js';
 import { Location } from './entities/location.entity.js';
 
 export const DEFAULT_SETTINGS: Partial<CompanySettings> = {
-  companyName: 'Segue',
-  legalName: 'Segue Technologies Pvt. Ltd.',
+  companyName: 'My Company',
+  legalName: null,
   currency: 'USD',
   timezone: 'UTC',
   dateFormat: 'MMM d, yyyy',
@@ -147,7 +148,8 @@ export class OrganizationService {
   async getSettings(): Promise<CompanySettings> {
     const [existing] = await this.settings.find({ take: 1 });
     if (existing) return existing;
-    return this.settings.save(this.settings.create(DEFAULT_SETTINGS));
+    const { workspace } = requireTenant();
+    return this.settings.save(this.settings.create({ ...DEFAULT_SETTINGS, companyName: workspace.name }));
   }
 
   async updateSettings(dto: UpdateSettingsDto) {

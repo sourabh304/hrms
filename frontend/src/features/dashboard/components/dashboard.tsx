@@ -62,7 +62,8 @@ function WorkforceSnapshot() {
 export function Dashboard() {
   const { user, can, isManager } = useAccess();
   const [leaveOpen, setLeaveOpen] = useState(false);
-  const firstName = user?.employee?.firstName ?? 'there';
+  const hasProfile = Boolean(user?.employee);
+  const firstName = user?.employee?.firstName ?? (user?.isPlatformSupport ? 'admin' : 'there');
 
   return (
     <div className="@container space-y-7">
@@ -74,14 +75,15 @@ export function Dashboard() {
             {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
           </p>
         </div>
-        <div className="grid grid-cols-2 gap-2 @min-[30rem]:flex @min-[30rem]:flex-wrap" role="group" aria-label="Quick actions">
+        {hasProfile && <div className="grid grid-cols-2 gap-2 @min-[30rem]:flex @min-[30rem]:flex-wrap" role="group" aria-label="Quick actions">
           <Button onClick={() => setLeaveOpen(true)}><CalendarPlus className="h-4 w-4" /> Time off</Button>
           <LinkButton href="/expenses?new=1" variant="outline"><Wallet className="h-4 w-4" /> Expense</LinkButton>
           <LinkButton href="/helpdesk?new=1" variant="outline"><LifeBuoy className="h-4 w-4" /> Ask HR</LinkButton>
           <LinkButton href="/engagement?kudos=1" variant="outline"><HandHeart className="h-4 w-4" /> Give kudos</LinkButton>
-        </div>
+        </div>}
       </header>
 
+      {hasProfile ? <>
       <AcknowledgmentsWidget />
 
       <div className="grid gap-4 @min-[46rem]:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
@@ -93,18 +95,29 @@ export function Dashboard() {
           </CardContent>
         </Card>
       </div>
+      </> : (
+        <Card>
+          <CardContent>
+            <p className="text-sm text-muted-foreground">
+              {user?.isPlatformSupport
+                ? 'You are viewing this workspace as platform support. Personal widgets (attendance, leave, tasks) are hidden because this account has no employee profile here.'
+                : 'Your account is not linked to an employee profile yet, so personal widgets are hidden. Ask an HR admin to link it.'}
+            </p>
+          </CardContent>
+        </Card>
+      )}
 
       {can(PERMISSIONS.ANALYTICS_VIEW) && <WorkforceSnapshot />}
 
-      <section aria-labelledby="activity-heading" className="space-y-3">
+      {(hasProfile || isManager) && <section aria-labelledby="activity-heading" className="space-y-3">
         <h2 id="activity-heading" className="text-lg font-semibold tracking-tight">{isManager ? 'Team and personal activity' : 'My work'}</h2>
         <div className="grid gap-4 @min-[40rem]:grid-cols-2">
           {isManager && <ApprovalsWidget />}
           {isManager && <TeamTodayWidget />}
-          <MyTasksWidget />
-          <GoalsWidget />
+          {hasProfile && <MyTasksWidget />}
+          {hasProfile && <GoalsWidget />}
         </div>
-      </section>
+      </section>}
 
       <section aria-labelledby="updates-heading" className="space-y-3">
         <h2 id="updates-heading" className="text-lg font-semibold tracking-tight">Company updates</h2>
@@ -115,7 +128,7 @@ export function Dashboard() {
         </div>
       </section>
 
-      <ApplyLeaveModal open={leaveOpen} onClose={() => setLeaveOpen(false)} />
+      {hasProfile && <ApplyLeaveModal open={leaveOpen} onClose={() => setLeaveOpen(false)} />}
     </div>
   );
 }

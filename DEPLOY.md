@@ -24,22 +24,16 @@ cookies stay first-party and no CORS setup is needed.
 
 Run this in PowerShell from the `backend` folder, with the **direct** connection string.
 
-**Option A: demo data (to try the app).** This **wipes the database** and loads the demo company
-with the demo accounts (password `Segue@123`):
-
 ```powershell
-$env:DB_TYPE="postgres"; $env:DATABASE_URL="postgresql://USER:PASSWORD@ep-xxxx.REGION.aws.neon.tech/neondb?sslmode=require"; npm run seed
+$env:DB_TYPE="postgres"; $env:DATABASE_URL="postgresql://USER:PASSWORD@ep-xxxx.REGION.aws.neon.tech/neondb?sslmode=require"; npm run db:sync; npm run root:create
 ```
 
-**Option B: empty schema (for real use).** This creates the tables and default approval workflows
-and keeps any existing data:
+`db:sync` creates the platform tables (public schema) and updates every workspace schema; it keeps data.
+`root:create` creates the root account `it.accounts@segueit.com` and prints a temporary password
+(set `$env:ROOT_ADMIN_PASSWORD` first to choose it). Forgot it later: `npm run root:reset-password`.
+Alternative: set `ROOT_ADMIN_PASSWORD` in the API's Vercel env; the root is created at first boot if missing.
 
-```powershell
-$env:DB_TYPE="postgres"; $env:DATABASE_URL="postgresql://USER:PASSWORD@ep-xxxx.REGION.aws.neon.tech/neondb?sslmode=require"; npm run db:sync
-```
-
-> Option B creates no users. Today the first Super Admin is created only by the demo seed, so a
-> real company would also need a one-off "create first admin" step before anyone can sign in.
+Workspaces are created from the root console after deploy; each gets its own schema (`ws_…`).
 
 Run `npm run db:sync` again after any future deploy that changes database entities. Take a Neon
 branch or backup first: a column removed or renamed in code is dropped.

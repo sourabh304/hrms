@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { EventEmitterModule } from '@nestjs/event-emitter';
@@ -32,6 +32,9 @@ import { PerformanceModule } from './modules/performance/performance.module.js';
 import { RecruitmentModule } from './modules/recruitment/recruitment.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { WorkflowModule } from './modules/workflow/workflow.module.js';
+import { PlatformModule } from './modules/platform/platform.module.js';
+import { TenancyModule } from './tenancy/tenancy.module.js';
+import { TenantMiddleware } from './tenancy/tenant.middleware.js';
 
 @Module({
   imports: [
@@ -40,6 +43,10 @@ import { WorkflowModule } from './modules/workflow/workflow.module.js';
     TypeOrmModule.forRootAsync({ inject: [ConfigService], useFactory: buildTypeOrmOptions }),
     EventEmitterModule.forRoot(),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 300 }]),
+
+    // ── Multi-workspace platform ──
+    TenancyModule,
+    PlatformModule,
 
     // ── Cross-cutting ──
     HealthModule,
@@ -83,4 +90,9 @@ import { WorkflowModule } from './modules/workflow/workflow.module.js';
     { provide: APP_GUARD, useClass: PermissionsGuard },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  /** Every request runs inside the workspace it belongs to (see TenantMiddleware). */
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(TenantMiddleware).forRoutes('{*path}');
+  }
+}

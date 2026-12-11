@@ -20,6 +20,7 @@ export const PERMISSIONS = {
   AUDIT_VIEW: 'audit:view',
   USER_MANAGE: 'user:manage',
   WORKFLOW_MANAGE: 'workflow:manage',
+  ROLE_MANAGE: 'role:manage',
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -51,4 +52,20 @@ export interface SessionUser {
   isManager: boolean;
   directReports: number;
   employee: SessionEmployee | null;
+  /** Built-in roles assigned directly (roles also includes those inherited from custom roles). */
+  baseRoles: Role[];
+  customRoles: { id: string; name: string; color: string }[];
+  /** The platform root account working inside this workspace. */
+  isPlatformSupport: boolean;
+  workspace: { id: string; name: string; slug: string; status: string };
 }
+
+export interface RootProfile {
+  id: string;
+  email: string;
+  name: string;
+  mustChangePassword: boolean;
+  lastLoginAt: string | null;
+}
+
+export type LoginResult = { kind: 'workspace'; user: SessionUser } | { kind: 'root'; root: RootProfile };

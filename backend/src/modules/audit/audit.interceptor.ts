@@ -2,6 +2,7 @@ import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from '@nes
 import type { Request, Response } from 'express';
 import { Observable, catchError, concatMap } from 'rxjs';
 import type { AuthUser } from '../../common/auth/auth-user.js';
+import { currentTenant } from '../../tenancy/tenant-context.js';
 import { AuditService } from './audit.service.js';
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -53,13 +54,18 @@ export class AuditInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const req = context.switchToHttp().getRequest<Request & { user?: AuthUser }>();
     if (!MUTATING.has(req.method)) return next.handle();
+    // Platform (root) routes have their own log; sign-in is logged by the auth controller
+    // once it knows the workspace.
+    if (!currentTenant() || /\/auth\/login$/.test(req.path)) return next.handle();
 
     const write = (statusCode: number) => {
       const { resource, resourceId, action } = describe(req);
       const user = req.user;
       return this.audit.record({
         userId: user?.id ?? null,
-        userEmail: user?.email ?? (typeof req.body?.email === 'string' ? req.body.email : null),
+        userEmail: user?.isPlatformSupport
+          ? `${user.email} (platform support)`.slice(0, 160)
+          : (user?.email ?? (typeof req.body?.email === 'string' ? req.body.email : null)),
         action,
         resource,
         resourceId,

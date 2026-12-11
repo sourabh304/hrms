@@ -8,6 +8,7 @@ import { Repository } from 'typeorm';
 import { AuthUser, hasPermission } from '../../common/auth/auth-user.js';
 import { Permission } from '../../common/auth/roles.js';
 import { Employee } from '../employees/entities/employee.entity.js';
+import { requireTenant } from '../../tenancy/tenant-context.js';
 import { FileVisibility, StoredFile } from './entities/stored-file.entity.js';
 
 const ALLOWED = /^(application\/pdf|image\/(png|jpe?g|webp|gif)|text\/plain|application\/(msword|vnd\.openxmlformats-officedocument\.[a-z.]+))$/;
@@ -39,7 +40,8 @@ export class FilesService {
   }
 
   async store(file: UploadedFile, user: AuthUser, visibility = FileVisibility.PRIVATE, linkedEmployeeId?: string | null) {
-    const month = new Date().toISOString().slice(0, 7);
+    // Each workspace's files live in their own folder.
+    const month = `${requireTenant().workspace.dbKey}/${new Date().toISOString().slice(0, 7)}`;
     const name = `${randomUUID()}${extname(file.originalname).toLowerCase().slice(0, 10)}`;
     if (!this.inDatabase) {
       const dir = join(this.root, month);

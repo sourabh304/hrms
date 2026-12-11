@@ -4,9 +4,10 @@ import { PassportStrategy } from '@nestjs/passport';
 import type { Request } from 'express';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import type { AuthUser } from '../../common/auth/auth-user.js';
-import { permissionsForRoles } from '../../common/auth/roles.js';
+import { effectiveAccess } from '../../common/auth/roles.js';
+import { currentTenant } from '../../tenancy/tenant-context.js';
 import { UsersService } from '../users/users.service.js';
-import { ACCESS_COOKIE } from './auth.constants.js';
+import { ACCESS_COOKIE, type WorkspaceTokenPayload } from './auth.constants.js';
 
 const fromCookie = (req: Request): string | null => req?.cookies?.[ACCESS_COOKIE] ?? null;
 
@@ -28,15 +29,23 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   /** Re-load the user on every request so deactivation and role changes apply immediately. */
-  async validate(payload: { sub: string }): Promise<AuthUser> {
+  async validate(payload: WorkspaceTokenPayload): Promise<AuthUser> {
+    // The token must belong to the workspace this request runs in.
+    const tenant = currentTenant();
+    if (payload.typ !== 'ws' || !tenant || tenant.workspace.id !== payload.ws) {
+      throw new UnauthorizedException('Session is not valid for this workspace');
+    }
     const user = await this.users.findActiveById(payload.sub);
     if (!user) throw new UnauthorizedException('Account is inactive or no longer exists');
+    const access = effectiveAccess(user);
     return {
       id: user.id,
       email: user.email,
-      roles: user.roles,
-      permissions: permissionsForRoles(user.roles),
+      roles: access.roles,
+      permissions: access.permissions,
       employeeId: user.employeeId,
+      workspaceId: tenant.workspace.id,
+      isPlatformSupport: user.isPlatformSupport,
     };
   }
 }

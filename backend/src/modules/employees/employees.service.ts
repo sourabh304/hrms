@@ -1,12 +1,13 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomBytes } from 'node:crypto';
-import { In, Repository } from 'typeorm';
+import { In, Not, Repository } from 'typeorm';
 import { AuthUser, hasPermission, requireEmployeeId } from '../../common/auth/auth-user.js';
 import { Permission, Role } from '../../common/auth/roles.js';
 import { paginated, skipOf } from '../../common/dto/pagination.dto.js';
 import { addDays, todayISO } from '../../common/utils/dates.js';
+import { requireTenant } from '../../tenancy/tenant-context.js';
 import { Designation } from '../organization/entities/designation.entity.js';
 import { OrganizationService } from '../organization/organization.service.js';
 import { UsersService } from '../users/users.service.js';
@@ -209,6 +210,16 @@ export class EmployeesService {
 
   // ── Commands ─────────────────────────────────────────
 
+  /** Enforce the workspace's employee limit set by the platform admin. */
+  private async assertSeatAvailable() {
+    const limit = requireTenant().workspace.seatLimit;
+    if (!limit) return;
+    const active = await this.repo.count({ where: { status: Not(EmployeeStatus.EXITED) } });
+    if (active >= limit) {
+      throw new BadRequestException(`Employee limit reached (${limit}). Ask the platform administrator to raise it.`);
+    }
+  }
+
   private async nextEmployeeCode(): Promise<string> {
     const { employeeCodePrefix: prefix } = await this.org.getSettings();
     const rows = await this.repo
@@ -249,6 +260,10 @@ export class EmployeesService {
 
   async create(dto: CreateEmployeeDto, actor: AuthUser | null) {
     const { createUserAccount, roles, initialPassword, ...data } = dto;
+    if (roles?.includes(Role.SUPER_ADMIN) && actor && !actor.roles.includes(Role.SUPER_ADMIN)) {
+      throw new ForbiddenException('Only a super admin can grant Super Admin');
+    }
+    await this.assertSeatAvailable();
     await this.assertValidManager(null, data.managerId);
 
     const settings = await this.org.getSettings();

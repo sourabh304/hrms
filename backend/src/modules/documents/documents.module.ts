@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
+import { TenantOrmModule } from '../../tenancy/tenant-orm.module.js';
 import { Employee } from '../employees/entities/employee.entity.js';
 import { DocumentsController } from './documents.controller.js';
 import { DocumentsService } from './documents.service.js';
@@ -10,7 +10,7 @@ import { FilesController } from './files.controller.js';
 import { FilesService } from './files.service.js';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Document, DocumentAcknowledgment, StoredFile, Employee])],
+  imports: [TenantOrmModule.forFeature([Document, DocumentAcknowledgment, StoredFile, Employee])],
   controllers: [DocumentsController, FilesController],
   providers: [DocumentsService, FilesService],
   exports: [FilesService],

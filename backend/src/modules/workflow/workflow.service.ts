@@ -3,7 +3,6 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
-  OnModuleInit,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -68,7 +67,7 @@ export function evaluateCondition(
  * emits WORKFLOW_DECIDED when a terminal decision is reached.
  */
 @Injectable()
-export class WorkflowService implements OnModuleInit {
+export class WorkflowService {
   constructor(
     @InjectRepository(WorkflowPolicy) private readonly policies: Repository<WorkflowPolicy>,
     @InjectRepository(ApprovalRequest) private readonly requests: Repository<ApprovalRequest>,
@@ -79,7 +78,8 @@ export class WorkflowService implements OnModuleInit {
     private readonly events: EventEmitter2,
   ) {}
 
-  async onModuleInit() {
+  /** Add any missing default approval policies to the current workspace. */
+  async ensureDefaultPolicies() {
     for (const def of DEFAULT_POLICIES) {
       const exists = await this.policies.exists({ where: { type: def.type } });
       if (!exists) await this.policies.save(this.policies.create(def));

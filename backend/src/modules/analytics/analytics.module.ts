@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
+import { TenantOrmModule } from '../../tenancy/tenant-orm.module.js';
 import { AttendanceRecord } from '../attendance/entities/attendance-record.entity.js';
 import { Employee } from '../employees/entities/employee.entity.js';
 import { Kudos } from '../engagement/entities/kudos.entity.js';
@@ -14,7 +14,7 @@ import { AnalyticsService } from './analytics.service.js';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([
+    TenantOrmModule.forFeature([
       Employee,
       AttendanceRecord,
       LeaveRequest,

@@ -157,6 +157,8 @@ function InterviewsList() {
 
 function JobBoard() {
   const { data, isLoading } = useJobs({ view: 'board', page: 1 });
+  const { user } = useAccess();
+  const careers = `/careers/${user?.workspace.slug ?? ''}`;
   const refer = useRefer();
   const [job, setJob] = useState<Job | null>(null);
   const [f, setF] = useState({ firstName: '', lastName: '', email: '', linkedinUrl: '', note: '' });
@@ -171,7 +173,7 @@ function JobBoard() {
             <p className="mt-3 line-clamp-3 flex-1 text-sm text-muted-foreground">{j.description}</p>
             <div className="mt-4 flex gap-2">
               <Button size="sm" className="flex-1" onClick={() => setJob(j)}><HandHeart className="h-4 w-4" /> Refer a friend</Button>
-              <LinkButton href={`/careers/${j.id}`} target="_blank" size="sm" variant="outline">View posting</LinkButton>
+              <LinkButton href={`${careers}/${j.id}`} target="_blank" size="sm" variant="outline">View posting</LinkButton>
             </div>
           </Card>
         ))}

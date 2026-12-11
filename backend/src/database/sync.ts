@@ -1,13 +1,13 @@
 /**
- * Creates or updates the database schema from the entities, without wiping data,
- * then loads the default approval workflows when they are missing.
+ * Creates or updates the database schema without wiping data:
+ *  - the platform tables (workspaces, root account, sign-in directory)
+ *  - every workspace's own schema / database file, plus any missing default workflows
  *
  *   npm run db:sync
  *
- * Use it against a production database (e.g. Neon) where DB_SYNCHRONIZE=false: once
- * before the first deploy, and again after any deploy that changes entities.
- * Unlike `npm run seed`, it does not reset the database or add demo data. Note: a column
- * removed or renamed in code is dropped from its table, so back up before entity changes.
+ * Run it once before the first deploy and again after any deploy that changes entities
+ * (where DB_SYNCHRONIZE=false). A column removed or renamed in code is dropped from its
+ * table, so back up before entity changes.
  */
 import 'dotenv/config';
 
@@ -15,10 +15,31 @@ import 'dotenv/config';
 process.env.DB_SYNCHRONIZE = 'true';
 
 const { NestFactory } = await import('@nestjs/core');
+const { DataSource } = await import('typeorm');
 const { AppModule } = await import('../app.module.js');
+const { Workspace } = await import('../modules/platform/entities/workspace.entity.js');
+const { RootAdmin } = await import('../modules/platform/entities/root-admin.entity.js');
+const { TenantConnections } = await import('../tenancy/tenant-connections.service.js');
+const { WorkflowService } = await import('../modules/workflow/workflow.service.js');
+const { OrganizationService } = await import('../modules/organization/organization.service.js');
 
-// Booting the app with synchronize on applies the schema;
-// WorkflowService.onModuleInit then inserts any missing default policies.
+// Booting the app with synchronize on applies the platform schema.
 const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error', 'warn'] });
+const platform = app.get(DataSource);
+const connections = app.get(TenantConnections);
+const workspaces = await platform.getRepository(Workspace).find({ order: { createdAt: 'ASC' } });
+console.log(`Platform schema is up to date. Workspaces: ${workspaces.length}`);
+
+for (const ws of workspaces) {
+  await connections.createSchema(ws.dbKey);
+  await connections.run(ws, async () => {
+    await app.get(WorkflowService).ensureDefaultPolicies();
+    await app.get(OrganizationService).getSettings();
+  });
+  console.log(`  • ${ws.name} (${ws.slug}) up to date`);
+}
+
+if (!(await platform.getRepository(RootAdmin).count())) {
+  console.log('\nNo root account yet. Create it with:  npm run root:create');
+}
 await app.close();
-console.log('Schema is up to date and default workflows are in place.');

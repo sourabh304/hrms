@@ -122,7 +122,7 @@ export function Topbar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
               <Avatar name={name} src={user?.employee?.avatarUrl} size="sm" />
               <span className="hidden max-w-40 text-left leading-tight lg:block">
                 <span className="block truncate text-sm font-medium">{name}</span>
-                <span className="block truncate text-[11px] text-muted-foreground">{user?.employee?.designation?.title ?? humanize(user?.roles[0])}</span>
+                <span className="block truncate text-[11px] text-muted-foreground">{user?.isPlatformSupport ? 'Platform support' : (user?.employee?.designation?.title ?? humanize(user?.roles[0]))}</span>
               </span>
               <ChevronDown aria-hidden className={cn('hidden size-3.5 text-muted-foreground motion-safe:transition-transform lg:block', open && 'rotate-180')} />
             </button>
@@ -134,9 +134,14 @@ export function Topbar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
                 <p className="text-sm font-medium">{name}</p>
                 <p className="text-xs text-muted-foreground">{user?.email}</p>
                 <div className="mt-2 flex flex-wrap gap-1">
-                  {user?.roles.filter((r) => r !== 'EMPLOYEE').map((r) => (
+                  {user?.baseRoles.filter((r) => r !== 'EMPLOYEE').map((r) => (
                     <span key={r} className="rounded bg-primary-soft px-1.5 py-0.5 text-[10px] font-medium text-primary-soft-foreground">
                       {humanize(r)}
+                    </span>
+                  ))}
+                  {user?.customRoles.map((r) => (
+                    <span key={r.id} className="rounded px-1.5 py-0.5 text-[10px] font-medium text-white" style={{ backgroundColor: r.color }}>
+                      {r.name}
                     </span>
                   ))}
                 </div>

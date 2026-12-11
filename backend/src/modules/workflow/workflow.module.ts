@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
+import { TenantOrmModule } from '../../tenancy/tenant-orm.module.js';
 import { Employee } from '../employees/entities/employee.entity.js';
 import { Department } from '../organization/entities/department.entity.js';
 import { ApprovalRequest } from './entities/approval-request.entity.js';
@@ -10,7 +10,7 @@ import { WorkflowService } from './workflow.service.js';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([WorkflowPolicy, ApprovalRequest, ApprovalStep, Employee, Department]),
+    TenantOrmModule.forFeature([WorkflowPolicy, ApprovalRequest, ApprovalStep, Employee, Department]),
   ],
   controllers: [WorkflowController],
   providers: [WorkflowService],

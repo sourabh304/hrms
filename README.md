@@ -9,31 +9,42 @@ Oracle HCM) and Darwinbox; see [Research basis](#research-basis).
 Requirements: Node.js 20+ (tested on Node 24). No database install needed for local dev (embedded SQLite).
 
 ```bash
-npm run setup   # installs both apps, creates .env files, seeds demo data
+npm run setup   # installs both apps, creates .env files and the database, creates the root account
 npm run dev     # API on http://localhost:4400, web on http://localhost:3000
 ```
 
+`npm run setup` prints the root account's temporary password once. Lost it? `npm run root:reset-password`.
+
 | URL | What |
 |---|---|
-| http://localhost:3000 | Web app (sign in with a demo account below) |
-| http://localhost:3000/careers | Public careers site (no login) |
+| http://localhost:3000 | Web app: one sign-in page for root and workspace users |
+| http://localhost:3000/platform | Root console (workspaces dashboard) |
+| http://localhost:3000/careers/&lt;workspace-slug&gt; | A workspace's public careers site (no login) |
 | http://localhost:4400/api/docs | Swagger / OpenAPI docs for every endpoint |
 
-### Demo accounts (password `Segue@123`)
+No demo data is shipped. Start like this:
 
-| Persona | Email | What to try |
-|---|---|---|
-| Super admin (CEO) | admin@segueit.com | Everything; skip-level approval of a large expense in **Inbox** |
-| HR admin | hr@segueit.com | Analytics, approve the SRE requisition & a resignation, launch review cycles, settings |
-| Manager | manager@segueit.com | Inbox (leave, expense, attendance correction), team calendar, team reviews |
-| Employee | employee@segueit.com | Clock in, request leave, submit expenses, self-review, acknowledge policies |
-| Payroll admin | payroll@segueit.com | **Run payroll** for the current month → process → mark paid |
-| Finance | finance@segueit.com | Finance verification step for expenses, reimbursements |
-| Recruiter | recruiter@segueit.com | Kanban pipeline, interviews, make offer → **hire** (creates employee + onboarding) |
-| IT admin | it@segueit.com | Asset inventory/assignment, IT helpdesk tickets |
+1. Sign in as the root account (`it.accounts@segueit.com` by default) → you land in the **Platform console**.
+2. **Workspaces → New workspace**: company name, plan, seat limit and its first Super Admin.
+   The admin gets a temporary password (shown once) and must change it at first sign-in.
+3. That admin signs in on the same page and sets up the company (departments, employees, roles).
 
-Every other seeded employee can sign in as `firstname.lastname@segueit.com` with the same password.
-Re-run `npm run seed` any time to reset the demo tenant (it drops and recreates all tables).
+### Root account and workspaces
+
+- One root account manages every workspace: overview dashboard (headcount, growth, hiring, plans,
+  industries, activity), create / edit / suspend / delete workspaces, add or reset workspace admins.
+- **Open workspace** signs root in as hidden *platform support* Super Admin. Every visit and every
+  change is written to that workspace's audit log; support access still works while a workspace is suspended.
+- Each workspace's data is isolated: its own Postgres schema (`ws_…`) or SQLite file (`backend/data/workspaces/`).
+- An email address belongs to one workspace only. Sign-in finds the workspace from the email.
+
+### Custom roles
+
+Built-in roles stay (Super admin, HR admin, Payroll admin, Recruiter, Finance, IT admin, Employee).
+In **Settings → Custom roles** a Super Admin builds roles that combine built-in roles and/or single
+permissions (e.g. *HR & Finance Lead*), then assigns them in **Settings → Users & access**.
+A user's access = built-in roles + custom roles. Guard rails: only a Super Admin grants Super Admin,
+nobody grants permissions they don't hold, and the last active Super Admin can't be removed.
 
 ## Features
 
@@ -54,7 +65,7 @@ hrms/
 ├── backend/                     NestJS 12 (ESM, TypeScript 6), TypeORM 1.x
 │   └── src/
 │       ├── common/              RBAC model, guards, decorators, pagination, scoping, filters
-│       ├── config/ database/    configuration, DB wiring, seed script
+│       ├── config/ database/    configuration, DB wiring, sync + root scripts
 │       └── modules/<feature>/   one folder per feature: entities/ dto/ *.service *.controller *.module
 └── frontend/                    Next.js 16 App Router, React 19, Tailwind 4, TanStack Query
     └── src/
@@ -115,7 +126,9 @@ employee-code prefix) are edited in-app under **Settings → Company**.
 | Command | Does |
 |---|---|
 | `npm run dev` | Both apps in watch mode |
-| `npm run seed` | Rebuild the API and reset the demo database |
+| `npm run db:sync` | Create / update tables for the platform and every workspace (keeps data) |
+| `npm run root:create` | Create the root account (prints a temporary password) |
+| `npm run root:reset-password` | Reset the root password (prints a new temporary one) |
 | `npm test` | Backend unit tests (Vitest) |
 | `npm run build` / `npm start` | Production build / run both apps |
 

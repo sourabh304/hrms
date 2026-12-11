@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
+import { TenantOrmModule } from '../../tenancy/tenant-orm.module.js';
 import { Employee } from '../employees/entities/employee.entity.js';
 import { HolidaysModule } from '../holidays/holidays.module.js';
 import { WorkflowModule } from '../workflow/workflow.module.js';
@@ -11,7 +11,7 @@ import { LeaveService } from './leave.service.js';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([LeaveType, LeaveBalance, LeaveRequest, Employee]),
+    TenantOrmModule.forFeature([LeaveType, LeaveBalance, LeaveRequest, Employee]),
     HolidaysModule,
     WorkflowModule,
   ],

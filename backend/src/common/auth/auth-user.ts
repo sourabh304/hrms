@@ -8,6 +8,10 @@ export interface AuthUser {
   roles: Role[];
   permissions: Permission[];
   employeeId: string | null;
+  /** Workspace the session belongs to. */
+  workspaceId: string;
+  /** True for the platform root account working inside this workspace (support access). */
+  isPlatformSupport?: boolean;
 }
 
 export function hasPermission(user: AuthUser, permission: Permission): boolean {
