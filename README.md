@@ -13,7 +13,9 @@ npm run setup   # installs both apps, creates .env files and the database, creat
 npm run dev     # API on http://localhost:4400, web on http://localhost:3000
 ```
 
-`npm run setup` prints the root account's temporary password once. Lost it? `npm run root:reset-password`.
+**First sign-in:** enter `it.accounts@segueit.com` with any password. Until the root account has signed in once,
+the sign-in page asks you to create its password. (Or use `npm run root:create` / `npm run root:reset-password`
+for a printed temporary password.) Do this right after deploying: until then, anyone who tries the root email first can set it.
 
 | URL | What |
 |---|---|

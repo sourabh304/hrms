@@ -81,6 +81,9 @@ export class AuthController {
   @Post('login')
   @HttpCode(200)
   async login(@Body() dto: LoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    if (await this.rootAuth.setupAvailable(dto.email)) {
+      return { kind: 'root-setup' as const, email: this.rootAuth.configuredRootEmail() };
+    }
     const root = await this.rootAuth.login(dto.email, dto.password, req.ip ?? null);
     if (root) {
       this.cookies.setRoot(res, root.tokens);

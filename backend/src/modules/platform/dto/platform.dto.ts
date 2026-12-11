@@ -71,6 +71,12 @@ export class RootChangePasswordDto {
   @IsString() @MinLength(10) @Matches(STRONG, { message: STRONG_MSG }) newPassword: string;
 }
 
+export class RootSetupDto {
+  @IsEmail() email: string;
+  @IsString() @MinLength(10) @Matches(STRONG, { message: STRONG_MSG }) password: string;
+  @IsOptional() @IsString() @MinLength(2) @MaxLength(120) name?: string;
+}
+
 export class RootProfileDto {
   @IsString() @MinLength(2) @MaxLength(120) name: string;
 }

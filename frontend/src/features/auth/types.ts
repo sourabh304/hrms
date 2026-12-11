@@ -68,4 +68,7 @@ export interface RootProfile {
   lastLoginAt: string | null;
 }
 
-export type LoginResult = { kind: 'workspace'; user: SessionUser } | { kind: 'root'; root: RootProfile };
+export type LoginResult =
+  | { kind: 'workspace'; user: SessionUser }
+  | { kind: 'root'; root: RootProfile }
+  | { kind: 'root-setup'; email: string };

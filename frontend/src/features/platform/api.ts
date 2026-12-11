@@ -207,6 +207,7 @@ export function useRootUpdateName() {
 /** Labels for platform log actions. */
 export const ACTION_LABELS: Record<string, string> = {
   ROOT_SIGN_IN: 'Signed in',
+  ROOT_SETUP: 'Set up the root account',
   ROOT_PASSWORD_CHANGED: 'Changed root password',
   WORKSPACE_CREATED: 'Created workspace',
   WORKSPACE_UPDATED: 'Updated workspace',

@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, Logger, OnApplicationBootstrap, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, OnApplicationBootstrap, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService, JwtSignOptions } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -73,6 +73,44 @@ export class RootAuthService implements OnApplicationBootstrap {
 
   isRootEmail(email: string) {
     return this.roots.exists({ where: { email: email.trim().toLowerCase() } });
+  }
+
+  /** The configured root email (ROOT_ADMIN_EMAIL, default it.accounts@segueit.com). */
+  configuredRootEmail() {
+    return (process.env.ROOT_ADMIN_EMAIL ?? DEFAULT_ROOT_EMAIL).trim().toLowerCase();
+  }
+
+  /**
+   * First-run setup is open while no root account has ever signed in. Then the first person
+   * to sign in with the configured root email chooses its password on the sign-in page.
+   */
+  async setupAvailable(email: string) {
+    if (email.trim().toLowerCase() !== this.configuredRootEmail()) return false;
+    const signedIn = await this.roots.createQueryBuilder('r').where('r.lastLoginAt IS NOT NULL').getCount();
+    return signedIn === 0;
+  }
+
+  /** Create (or claim) the root account with a password chosen in the UI, then sign in. */
+  async setup(email: string, password: string, name: string | undefined, ip: string | null) {
+    if (email.trim().toLowerCase() !== this.configuredRootEmail()) {
+      throw new BadRequestException('First-time setup is only for the root account.');
+    }
+    if (!(await this.setupAvailable(email))) {
+      throw new ConflictException('The root account is already set up. Sign in with its password.');
+    }
+    const e = this.configuredRootEmail();
+    let root = await this.roots.findOne({ where: { email: e } });
+    if (root) {
+      await this.setPassword(e, password, false);
+      if (name) await this.roots.update(root.id, { name });
+    } else {
+      root = await this.createRoot(e, password, false);
+      if (name) await this.roots.update(root.id, { name });
+    }
+    root = await this.roots.findOneOrFail({ where: { email: e } });
+    await this.roots.update(root.id, { lastLoginAt: new Date() });
+    await this.log(root, 'ROOT_SETUP', null, null, ip);
+    return { tokens: await this.issueTokens(root), profile: await this.profile(root.id) };
   }
 
   /** Returns null when the email is not a root account, so normal sign-in can continue. */

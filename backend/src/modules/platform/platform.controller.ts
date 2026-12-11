@@ -12,6 +12,7 @@ import {
   PlatformActivityQueryDto,
   RootChangePasswordDto,
   RootProfileDto,
+  RootSetupDto,
   UpdateWorkspaceDto,
   WorkspaceStatusDto,
 } from './dto/platform.dto.js';
@@ -36,6 +37,18 @@ export class PlatformController {
   }
 
   // ── Root session ──
+
+  /** First-run: choose the root password on the sign-in page (only until root has signed in once). */
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Post('auth/setup')
+  @HttpCode(200)
+  async setup(@Body() dto: RootSetupDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const result = await this.rootAuth.setup(dto.email, dto.password, dto.name, req.ip ?? null);
+    this.cookies.setRoot(res, result.tokens);
+    this.cookies.clearWorkspace(res);
+    return { kind: 'root' as const, root: result.profile };
+  }
 
   @Public()
   @Post('auth/refresh')

@@ -34,6 +34,15 @@ export function useLogin() {
   });
 }
 
+/** First-run: choose the root account's password on the sign-in page. */
+export function useRootSetup() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { email: string; password: string; name?: string }) => post<LoginResult>('/platform/auth/setup', body),
+    onSuccess: () => qc.clear(),
+  });
+}
+
 export function useLogout() {
   const qc = useQueryClient();
   return useMutation({
