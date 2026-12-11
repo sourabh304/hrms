@@ -4,12 +4,12 @@ import { forwardRef, type ButtonHTMLAttributes, type ComponentProps } from 'reac
 import { cn } from '@/lib/utils';
 
 const variants = {
-  primary: 'bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm',
-  secondary: 'bg-primary-soft text-primary-soft-foreground hover:bg-primary-soft/70',
-  outline: 'border border-input bg-card text-foreground hover:bg-muted',
+  primary: 'bg-primary text-primary-foreground shadow-xs hover:bg-primary-hover active:shadow-none',
+  secondary: 'bg-primary-soft text-primary-soft-foreground hover:bg-primary/15',
+  outline: 'border border-input bg-card/75 text-foreground shadow-xs hover:border-muted-foreground/60 hover:bg-muted active:shadow-none',
   ghost: 'text-foreground hover:bg-muted',
-  danger: 'bg-danger text-white hover:bg-danger/90 shadow-sm',
-  success: 'bg-success text-white hover:bg-success/90 shadow-sm',
+  danger: 'bg-danger text-white shadow-xs hover:bg-danger/90 dark:text-slate-950',
+  success: 'bg-success text-white shadow-xs hover:bg-success/90 dark:text-slate-950',
   link: 'text-primary hover:underline px-0 h-auto',
 } as const;
 
@@ -28,7 +28,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const base =
-  'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50';
+  'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-safe:transition-[background-color,border-color,color,box-shadow,translate] motion-safe:duration-150 motion-safe:ease-out motion-safe:active:translate-y-px disabled:pointer-events-none disabled:opacity-50';
 
 /** Navigation styled as a button (renders a single <a>, never <a><button>). */
 export function LinkButton({
@@ -45,11 +45,12 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     <button
       ref={ref}
       type={type}
+      aria-busy={loading || undefined}
       disabled={disabled || loading}
       className={cn(base, variants[variant], sizes[size], className)}
       {...props}
     >
-      {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+      {loading && <Loader2 aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" />}
       {children}
     </button>
   ),

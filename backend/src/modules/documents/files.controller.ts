@@ -47,10 +47,11 @@ export class FilesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Res() res: Response,
   ) {
-    const { file, absolute } = await this.files.resolveForDownload(id, user);
+    const { file, content, absolute } = await this.files.resolveForDownload(id, user);
     res.setHeader('Content-Type', file.mimeType);
     res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(file.originalName)}"`);
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.sendFile(absolute);
+    if (content) res.send(content);
+    else res.sendFile(absolute!);
   }
 }

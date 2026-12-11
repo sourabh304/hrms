@@ -1,10 +1,12 @@
 'use client';
 
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Briefcase, CheckCircle2, MapPin, Search } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Briefcase, CheckCircle2, MapPin, Search } from 'lucide-react';
+import { motion } from 'motion/react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Logo } from '@/components/brand';
+import { BrandText, Shimmer, Spotlight } from '@/components/fx';
 import { Badge } from '@/components/ui/badge';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -17,7 +19,7 @@ import { humanize, timeAgo } from '@/lib/utils';
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen">
-      <header className="border-b border-border bg-card">
+      <header className="glass-panel glass-overlay sticky top-0 z-30 border-b border-border bg-card/80 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-6">
           <Link href="/careers"><Logo /></Link>
           <Link href="/login" className="text-sm text-muted-foreground hover:text-foreground">Employee sign in</Link>
@@ -35,21 +37,29 @@ export function CareersList() {
 
   return (
     <Shell>
-      <div className="mb-10 rounded-2xl bg-sidebar px-8 py-12 text-white">
-        <p className="text-sm font-medium text-indigo-300">Careers at Segue</p>
-        <h1 className="mt-2 max-w-xl text-3xl font-semibold tracking-tight">Build the people platform that global teams love to use.</h1>
+      <div className="relative mb-10 overflow-hidden rounded-lg bg-sidebar px-8 py-14 text-white">
+        <div className="relative">
+        <div className="text-sm">
+          <Shimmer onDark>Careers at Segue</Shimmer>
+        </div>
+        <h1 className="mt-4 max-w-xl text-4xl leading-tight font-semibold tracking-tight">
+          Build the people platform that <BrandText>global teams love</BrandText> to use.
+        </h1>
         <p className="mt-3 max-w-xl text-sm text-sidebar-foreground/80">We&apos;re a distributed team across Bengaluru, New York, London and Singapore. Join us.</p>
-        <div className="relative mt-6 max-w-md">
+        <div className="relative mt-7 max-w-md">
           <Search className="absolute top-3 left-3 h-4 w-4 text-muted-foreground" />
-          <Input className="h-10 pl-9" placeholder="Search roles, teams or cities" value={q} onChange={(e) => setQ(e.target.value)} />
+          <Input className="h-11 pl-9 shadow-lg" placeholder="Search roles, teams or cities" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
         </div>
       </div>
       <p className="mb-4 text-sm text-muted-foreground">{jobs.length} open position{jobs.length === 1 ? '' : 's'}</p>
       {isLoading && <PageLoader />}
       <div className="space-y-3">
-        {jobs.map((j) => (
-          <Link key={j.id} href={`/careers/${j.id}`}>
-            <Card className="flex items-center justify-between gap-4 p-5 transition-shadow hover:shadow-md">
+        {jobs.map((j, i) => (
+          <motion.div key={j.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06, duration: 0.4 }}>
+          <Link href={`/careers/${j.id}`} className="group block">
+            <Spotlight>
+            <div className="relative z-[2] flex items-center justify-between gap-4 p-5">
               <div>
                 <p className="font-semibold">{j.title}</p>
                 <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
@@ -60,9 +70,12 @@ export function CareersList() {
               <div className="flex shrink-0 items-center gap-2">
                 <Badge variant="primary">{humanize(j.workMode)}</Badge>
                 <Badge>{humanize(j.employmentType)}</Badge>
+                <ArrowRight className="h-4 w-4 -translate-x-1 text-muted-foreground opacity-0 transition-all group-hover:translate-x-0 group-hover:text-primary group-hover:opacity-100" />
               </div>
-            </Card>
+            </div>
+            </Spotlight>
           </Link>
+          </motion.div>
         ))}
       </div>
       {!isLoading && !jobs.length && <Card><EmptyState icon={Briefcase} title="No open roles match your search" /></Card>}

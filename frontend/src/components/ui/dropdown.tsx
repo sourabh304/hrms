@@ -38,7 +38,7 @@ export function Dropdown({
       {open && (
         <div
           className={cn(
-            'absolute top-full z-40 mt-2 min-w-48 overflow-hidden rounded-xl border border-border bg-card shadow-xl',
+            'glass-panel glass-overlay content-enter absolute top-full z-40 mt-2 min-w-48 overflow-hidden rounded-lg border border-border bg-card shadow-lg',
             align === 'right' ? 'right-0' : 'left-0',
             className,
           )}

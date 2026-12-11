@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowRight, Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { ArrowRight, ChevronDown, Eye, EyeOff, Users } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -41,13 +41,13 @@ export function LoginForm() {
   });
 
   return (
-    <div className="w-full max-w-sm">
-      <h1 className="text-2xl font-semibold tracking-tight">Welcome back</h1>
-      <p className="mt-1.5 text-sm text-muted-foreground">Sign in to your Segue HRMS workspace.</p>
+    <div className="glass-panel content-enter w-full max-w-[28rem] rounded-2xl border border-border px-5 py-7 sm:p-9">
+      <h1 className="text-[2rem] leading-tight font-semibold tracking-tight">Welcome back</h1>
+      <p className="mt-2 text-sm leading-6 text-muted-foreground">Sign in to your Segue HRMS workspace.</p>
 
       <form onSubmit={onSubmit} className="mt-8 space-y-4" noValidate>
         <Field label="Work email" error={form.formState.errors.email?.message} htmlFor="email">
-          <Input id="email" type="email" autoComplete="username" placeholder="you@company.com" aria-invalid={!!form.formState.errors.email} {...form.register('email')} />
+          <Input id="email" type="email" autoComplete="username" placeholder="you@company.com" className="h-11" aria-invalid={!!form.formState.errors.email} {...form.register('email')} />
         </Field>
         <Field label="Password" error={form.formState.errors.password?.message} htmlFor="password">
           <div className="relative">
@@ -56,7 +56,7 @@ export function LoginForm() {
               type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
               placeholder="••••••••"
-              className="pr-10"
+              className="h-11 pr-10"
               aria-invalid={!!form.formState.errors.password}
               {...form.register('password')}
             />
@@ -77,15 +77,17 @@ export function LoginForm() {
           </div>
         )}
 
-        <Button type="submit" size="lg" className="w-full" loading={login.isPending}>
+        <Button type="submit" size="lg" loading={login.isPending} className="w-full">
           Sign in <ArrowRight className="h-4 w-4" />
         </Button>
       </form>
 
-      <div className="mt-8 rounded-xl border border-dashed border-border p-4">
-        <div className="mb-3 flex items-center gap-2 text-xs font-medium text-muted-foreground">
-          <ShieldCheck className="h-3.5 w-3.5" /> Demo accounts · password <code className="rounded bg-muted px-1 font-mono">Segue@123</code>
-        </div>
+      <details className="group/demo mt-8 border-t border-border">
+        <summary className="flex cursor-pointer list-none items-center gap-2 py-4 text-sm font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+          <Users className="size-4" aria-hidden /> Demo accounts
+          <ChevronDown className="ml-auto size-4 group-open/demo:rotate-180 motion-safe:transition-transform" aria-hidden />
+        </summary>
+        <p className="mb-3 text-xs text-muted-foreground">Demo password <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-foreground">Segue@123</code></p>
         <div className="grid grid-cols-2 gap-1.5">
           {DEMO_ACCOUNTS.map((a) => (
             <button
@@ -95,13 +97,14 @@ export function LoginForm() {
                 form.setValue('email', a.email);
                 form.setValue('password', 'Segue@123');
               }}
-              className="cursor-pointer rounded-md border border-border px-2 py-1.5 text-left text-xs transition-colors hover:border-primary hover:bg-primary-soft"
+              className="group flex cursor-pointer items-center justify-between rounded-md border border-border bg-card px-2.5 py-1.5 text-left text-xs transition-colors hover:border-primary hover:bg-primary-soft"
             >
               <span className="font-medium">{a.label}</span>
+              <ArrowRight className="size-3 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 motion-safe:transition-opacity" />
             </button>
           ))}
         </div>
-      </div>
+      </details>
     </div>
   );
 }

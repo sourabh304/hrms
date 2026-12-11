@@ -12,8 +12,9 @@ export class AuditService {
   constructor(@InjectRepository(AuditLog) private readonly repo: Repository<AuditLog>) {}
 
   /** Fire-and-forget: auditing must never break the request it records. */
-  record(entry: Partial<AuditLog>) {
-    this.repo.save(this.repo.create(entry)).catch((err) => this.logger.warn(err.message));
+  /** Never throws: a failed audit write is logged, not surfaced to the caller. */
+  async record(entry: Partial<AuditLog>): Promise<void> {
+    await this.repo.save(this.repo.create(entry)).catch((err) => this.logger.warn(err.message));
   }
 
   async list(query: AuditQueryDto) {

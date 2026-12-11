@@ -37,13 +37,12 @@ export function ClockCard({ compact }: { compact?: boolean }) {
   };
 
   return (
-    <Card className="relative overflow-hidden">
-      <div className="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-primary/10 blur-2xl" />
-      <div className="relative flex h-full flex-col gap-4 p-5">
-        <div className="flex items-start justify-between">
+    <Card className="min-w-0">
+      <div className="flex h-full flex-col gap-4 p-5">
+        <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <p className="text-xs font-medium text-muted-foreground">{now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-            <p className="tabular mt-1 text-3xl font-semibold tracking-tight">{now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</p>
+            <p className="tabular mt-1 text-3xl font-semibold tracking-tight whitespace-nowrap">{now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</p>
           </div>
           <Badge variant="neutral">
             {data.shift.name} · {data.shift.startTime}–{data.shift.endTime}
@@ -56,13 +55,13 @@ export function ClockCard({ compact }: { compact?: boolean }) {
             {data.day.kind === 'HOLIDAY' ? `Holiday — ${data.day.holiday}` : 'Weekend — enjoy your day off'}
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="grid grid-cols-3 divide-x divide-border rounded-lg border border-border bg-muted/40 py-2.5 text-center">
             {[
               ['Check in', r?.checkIn ? formatTime(r.checkIn) : '--:--'],
               ['Check out', r?.checkOut ? formatTime(r.checkOut) : '--:--'],
               ['Worked', minutesToHours(worked)],
             ].map(([label, value]) => (
-              <div key={label} className="rounded-lg bg-muted px-2 py-2">
+              <div key={label} className="px-1">
                 <p className="text-[11px] text-muted-foreground">{label}</p>
                 <p className="tabular mt-0.5 text-sm font-semibold">{value}</p>
               </div>

@@ -19,9 +19,13 @@ export class StoredFile extends AppBaseEntity {
   @Column({ type: 'int' })
   size: number;
 
-  /** Path relative to the upload directory. Never exposed to clients. */
+  /** Path relative to the upload directory (disk storage). Never exposed to clients. */
   @Column({ type: 'varchar', length: 300, select: false })
   storagePath: string;
+
+  /** File bytes when FILE_STORAGE=database (serverless hosts have no lasting disk). */
+  @Column({ type: process.env.DB_TYPE === 'postgres' ? 'bytea' : 'blob', nullable: true, select: false })
+  content: Buffer | null;
 
   @Column({ type: 'simple-enum', enum: FileVisibility, default: FileVisibility.PRIVATE })
   visibility: FileVisibility;

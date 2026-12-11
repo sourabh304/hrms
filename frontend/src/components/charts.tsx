@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import {
   Area,
   AreaChart,
@@ -30,6 +30,7 @@ const axis = {
   tick: { fill: 'var(--chart-axis)', fontSize: 11 },
   axisLine: false,
   tickLine: false,
+  tickMargin: 6,
 } as const;
 
 interface TooltipEntry {
@@ -92,16 +93,17 @@ export function TrendChart({
   height?: number;
   format?: Format;
 }) {
+  const fillId = useId();
   return (
     <ResponsiveContainer width="100%" height={height}>
       <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
         <defs>
-          <linearGradient id={`fill-${yKey}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={seriesColor(1)} stopOpacity={0.14} />
+          <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={seriesColor(1)} stopOpacity={0.24} />
             <stop offset="1" stopColor={seriesColor(1)} stopOpacity={0.02} />
           </linearGradient>
         </defs>
-        <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
+        <CartesianGrid vertical={false} strokeDasharray="3 4" stroke="var(--chart-grid)" />
         <XAxis dataKey={xKey} {...axis} />
         <YAxis {...axis} tickFormatter={format} width={48} allowDecimals={false} />
         <Tooltip cursor={{ stroke: 'var(--chart-axis)', strokeWidth: 1 }} content={(p) => <ChartTooltip {...p} format={format} />} />
@@ -111,7 +113,9 @@ export function TrendChart({
           name={name}
           stroke={seriesColor(1)}
           strokeWidth={2}
-          fill={`url(#fill-${yKey})`}
+          fill={`url(#${fillId})`}
+          animationDuration={320}
+          animationBegin={0}
           activeDot={{ r: 5, stroke: 'var(--card)', strokeWidth: 2 }}
           dot={false}
         />
@@ -141,7 +145,7 @@ export function ColumnChart({
       <ChartLegend items={series.map((s, i) => ({ name: s.name, slot: i + 1 }))} />
       <ResponsiveContainer width="100%" height={height}>
         <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -12 }} barGap={2}>
-          <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
+          <CartesianGrid vertical={false} strokeDasharray="3 4" stroke="var(--chart-grid)" />
           <XAxis dataKey={xKey} {...axis} />
           <YAxis {...axis} tickFormatter={format} width={48} allowDecimals={false} />
           <Tooltip cursor={{ fill: 'var(--muted)', opacity: 0.6 }} content={(p) => <ChartTooltip {...p} format={format} />} />
@@ -150,11 +154,13 @@ export function ColumnChart({
               key={s.key}
               dataKey={s.key}
               name={s.name}
+              animationDuration={280}
+              animationBegin={0}
               fill={seriesColor(i + 1)}
               maxBarSize={24}
               stackId={stacked ? 'stack' : undefined}
               // Rounded data-end only; stacked segments are separated by a 2px surface gap.
-              radius={stacked ? (i === series.length - 1 ? [4, 4, 0, 0] : 0) : [4, 4, 0, 0]}
+              radius={stacked ? (i === series.length - 1 ? [4, 4, 0, 0] : 0) : [9, 9, 9, 9]}
               stroke={stacked ? 'var(--card)' : undefined}
               strokeWidth={stacked ? 2 : 0}
             />
@@ -184,7 +190,7 @@ export function MultiLineChart({
       <ChartLegend items={series.map((s, i) => ({ name: s.name, slot: i + 1 }))} />
       <ResponsiveContainer width="100%" height={height}>
         <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-          <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
+          <CartesianGrid vertical={false} strokeDasharray="3 4" stroke="var(--chart-grid)" />
           <XAxis dataKey={xKey} {...axis} />
           <YAxis {...axis} tickFormatter={format} width={56} />
           <Tooltip cursor={{ stroke: 'var(--chart-axis)', strokeWidth: 1 }} content={(p) => <ChartTooltip {...p} format={format} />} />
@@ -195,6 +201,8 @@ export function MultiLineChart({
               dataKey={s.key}
               name={s.name}
               stroke={seriesColor(i + 1)}
+              animationDuration={320}
+              animationBegin={0}
               strokeWidth={2}
               strokeLinecap="round"
               dot={false}

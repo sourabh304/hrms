@@ -93,7 +93,7 @@ export function EmployeeDetail({ id }: { id: string }) {
       </Link>
 
       <Card className="mb-6 overflow-hidden">
-        <div className="h-20 bg-gradient-to-r from-indigo-600 via-indigo-500 to-sky-500" />
+        <div className="h-20 border-b border-border bg-primary-soft" />
         <div className="flex flex-col gap-4 px-6 pb-5 md:flex-row md:items-end">
           <Avatar name={e.fullName} src={e.avatarUrl} size="xl" className="-mt-10 ring-4 ring-card" />
           <div className="min-w-0 flex-1">

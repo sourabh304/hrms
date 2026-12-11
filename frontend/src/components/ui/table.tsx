@@ -5,28 +5,28 @@ import { Button } from './button';
 
 export function Table({ className, ...props }: HTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="scrollbar-thin w-full overflow-x-auto">
-      <table className={cn('w-full border-collapse text-sm', className)} {...props} />
+    <div className="scrollbar-thin w-full overflow-x-auto overscroll-x-contain">
+      <table className={cn('w-full border-collapse text-sm leading-5 tabular-nums', className)} {...props} />
     </div>
   );
 }
 
-export function THead(props: HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className="bg-muted/60" {...props} />;
+export function THead({ className, ...props }: HTMLAttributes<HTMLTableSectionElement>) {
+  return <thead className={cn('border-b border-border bg-muted/70', className)} {...props} />;
 }
 
-export function TBody(props: HTMLAttributes<HTMLTableSectionElement>) {
-  return <tbody className="divide-y divide-border" {...props} />;
+export function TBody({ className, ...props }: HTMLAttributes<HTMLTableSectionElement>) {
+  return <tbody className={cn('divide-y divide-border/75 [&>tr:hover]:bg-primary-soft/35 [&>tr:focus-within]:bg-primary-soft/35', className)} {...props} />;
 }
 
 export function TR({ className, ...props }: HTMLAttributes<HTMLTableRowElement>) {
-  return <tr className={cn('transition-colors hover:bg-muted/40', className)} {...props} />;
+  return <tr className={cn('motion-safe:transition-colors', className)} {...props} />;
 }
 
 export function TH({ className, ...props }: ThHTMLAttributes<HTMLTableCellElement>) {
   return (
     <th
-      className={cn('px-4 py-2.5 text-left text-[11px] font-semibold tracking-wide whitespace-nowrap text-muted-foreground uppercase', className)}
+      className={cn('px-4 py-2.5 text-left text-xs font-semibold whitespace-nowrap text-muted-foreground', className)}
       {...props}
     />
   );
@@ -49,7 +49,7 @@ export function Pagination({
 }) {
   if (total === 0) return null;
   return (
-    <div className="flex items-center justify-between border-t border-border px-4 py-3 text-xs text-muted-foreground">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 text-xs text-muted-foreground tabular-nums">
       <span>
         Page <span className="font-medium text-foreground">{page}</span> of {totalPages} · {total} records
       </span>

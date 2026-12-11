@@ -13,7 +13,13 @@ export function buildTypeOrmOptions(config: ConfigService): TypeOrmModuleOptions
   };
 
   if (type === 'postgres') {
-    return { type: 'postgres', url: config.get<string>('db.url'), ...shared };
+    // Neon: use the pooled connection string with ?sslmode=require — pg reads SSL from the URL.
+    return {
+      type: 'postgres',
+      url: config.get<string>('db.url'),
+      extra: { max: config.get<number>('db.poolMax'), idleTimeoutMillis: 10_000 },
+      ...shared,
+    };
   }
 
   const database = config.get<string>('db.sqlitePath')!;

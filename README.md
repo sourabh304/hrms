@@ -97,6 +97,13 @@ hrms/
 | `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` | placeholders | **Replace** with long random values outside local dev |
 | `COOKIE_SECURE` | false | Set `true` behind HTTPS |
 | `CORS_ORIGIN` | http://localhost:3000 | Only needed for non-browser-rewrite clients |
+| `DB_POOL_MAX` | 10 | DB connections per instance; use 3 on Vercel |
+| `FILE_STORAGE` | disk | `disk` (UPLOAD_DIR) or `database` (bytes in the DB; required on Vercel) |
+| `MAX_UPLOAD_MB` | 10 | Use 4 on Vercel (4.5 MB request limit) |
+| `TRUST_PROXY` | true on Vercel | Read client IP from `X-Forwarded-For` for rate limiting |
+
+Deploying to Vercel + Neon: see [DEPLOY.md](DEPLOY.md). `npm --prefix backend run db:sync` creates or updates
+the schema without wiping data (use it where `DB_SYNCHRONIZE=false`).
 
 `frontend/.env.local`: `API_URL` — where the Next server proxies `/api/*` (default `http://localhost:4400`).
 

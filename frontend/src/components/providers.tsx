@@ -1,6 +1,7 @@
 'use client';
 
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MotionConfig } from 'motion/react';
 import { useState, type ReactNode } from 'react';
 import { Toaster, toast } from 'sonner';
 import { ApiError } from '@/lib/api-client';
@@ -30,7 +31,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={client}>
-      {children}
+      <MotionConfig reducedMotion="user">{children}</MotionConfig>
       <Toaster position="bottom-right" theme={theme} richColors closeButton />
     </QueryClientProvider>
   );

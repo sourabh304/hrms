@@ -1,16 +1,16 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { CornerDownLeft, Search, User } from 'lucide-react';
+import { ArrowDown, ArrowUp, CornerDownLeft, Search, User } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Avatar } from '@/components/ui/misc';
 import { useAccess } from '@/features/auth/api';
 import type { LookupEmployee } from '@/features/employees/types';
 import { get } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 import { NAVIGATION } from './nav-config';
+import { WorkspaceDialog } from './workspace-dialog';
 
 interface Result {
   key: string;
@@ -27,10 +27,10 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const { user } = useAccess();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
 
   const q = query.trim();
-  const { data: people = [] } = useQuery({
+  const { data: people = [], isFetching } = useQuery({
     queryKey: ['lookup', q],
     queryFn: () => get<LookupEmployee[]>('/employees/lookup', { search: q }),
     enabled: q.length >= 2,
@@ -47,18 +47,17 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
     const persons = people.slice(0, 6).map((p) => ({
       key: p.id,
       label: p.fullName,
-      hint: `${p.designation ?? ''} · ${p.employeeCode}`,
+      hint: [p.designation, p.employeeCode].filter(Boolean).join(' · '),
       href: `/employees/${p.id}`,
       person: p,
     }));
     return [...persons, ...pages];
   }, [q, people, user]);
 
+  const selected = Math.min(active, results.length - 1);
   useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
-
-  if (typeof document === 'undefined') return null;
+    listRef.current?.children[selected]?.scrollIntoView({ block: 'nearest' });
+  }, [selected]);
 
   const go = (r?: Result) => {
     if (!r) return;
@@ -66,62 +65,70 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
     router.push(r.href);
   };
 
-  return createPortal(
-    <div className="fixed inset-0 z-[60] flex items-start justify-center p-4 pt-[12vh]">
-      <div className="absolute inset-0 bg-slate-950/50 backdrop-blur-[2px]" onClick={onClose} />
-      <div className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
+  return (
+    <WorkspaceDialog label="Search workspace" onClose={onClose} className="px-3 pt-[8dvh] sm:px-4 sm:pt-[12dvh]">
+      <div className="glass-panel glass-overlay mx-auto flex max-h-[80dvh] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xl motion-safe:transition-[translate,opacity] motion-safe:duration-150 motion-safe:ease-out motion-safe:starting:translate-y-1 motion-safe:starting:opacity-0">
         <div className="flex items-center gap-3 border-b border-border px-4">
           <Search className="h-4 w-4 text-muted-foreground" />
           <input
-            ref={inputRef}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded="true"
+            aria-controls="workspace-search-results"
+            aria-activedescendant={selected >= 0 ? `workspace-result-${selected}` : undefined}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
               setActive(0);
             }}
             onKeyDown={(e) => {
-              if (e.key === 'Escape') onClose();
               if (e.key === 'ArrowDown') {
                 e.preventDefault();
-                setActive((a) => Math.min(a + 1, results.length - 1));
+                setActive(Math.max(0, Math.min(selected + 1, results.length - 1)));
               }
               if (e.key === 'ArrowUp') {
                 e.preventDefault();
-                setActive((a) => Math.max(a - 1, 0));
+                setActive(Math.max(selected - 1, 0));
               }
-              if (e.key === 'Enter') go(results[active]);
+              if (e.key === 'Enter' && !e.nativeEvent.isComposing) go(results[selected]);
             }}
-            placeholder="Search people, pages and actions…"
-            className="h-12 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-            aria-label="Search"
+            placeholder="Search people and pages…"
+            className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground sm:text-sm"
+            aria-label="Search people and pages"
           />
-          <kbd className="rounded border border-border px-1.5 text-[10px] text-muted-foreground">ESC</kbd>
+          <button onClick={onClose} className="cursor-pointer rounded border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-muted" aria-label="Close search">Esc</button>
         </div>
-        <ul className="scrollbar-thin max-h-96 overflow-y-auto p-2">
-          {results.length === 0 && <li className="px-3 py-8 text-center text-sm text-muted-foreground">No results for “{q}”</li>}
+        <ul ref={listRef} id="workspace-search-results" role="listbox" aria-label="Search results" className="scrollbar-thin min-h-0 max-h-96 overflow-y-auto overscroll-contain p-2 empty:p-0">
           {results.map((r, i) => (
-            <li key={r.key}>
-              <button
-                onMouseEnter={() => setActive(i)}
-                onClick={() => go(r)}
-                className={cn('flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left', i === active && 'bg-muted')}
-              >
-                {r.person ? (
-                  <Avatar name={r.person.fullName} src={r.person.avatarUrl} size="xs" />
-                ) : r.icon ? (
-                  <r.icon className="h-4 w-4 text-muted-foreground" />
-                ) : (
-                  <User className="h-4 w-4" />
-                )}
-                <span className="flex-1 truncate text-sm">{r.label}</span>
-                <span className="truncate text-xs text-muted-foreground">{r.hint}</span>
-                {i === active && <CornerDownLeft className="h-3.5 w-3.5 text-muted-foreground" />}
-              </button>
+            <li
+              key={r.key}
+              role="option"
+              id={`workspace-result-${i}`}
+              aria-selected={i === selected}
+              onMouseMove={() => setActive(i)}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => go(r)}
+              className={cn('flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-left', i === selected && 'bg-primary-soft')}
+            >
+              {r.person ? (
+                <Avatar name={r.person.fullName} src={r.person.avatarUrl} size="xs" />
+              ) : r.icon ? (
+                <r.icon className="h-4 w-4 text-muted-foreground" />
+              ) : (
+                <User className="h-4 w-4" />
+              )}
+              <span className="flex-1 truncate text-sm">{r.label}</span>
+              <span className="max-w-[38%] truncate text-xs text-muted-foreground">{r.hint}</span>
+              <CornerDownLeft aria-hidden className={cn('size-3.5 shrink-0 text-muted-foreground', i !== selected && 'invisible')} />
             </li>
           ))}
         </ul>
+        {results.length === 0 && <p role="status" className="px-3 py-8 text-center text-sm text-muted-foreground">{isFetching ? 'Searching…' : `No results for “${q}”`}</p>}
+        <div aria-hidden className="hidden items-center gap-4 border-t border-border bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground sm:flex">
+          <span className="flex items-center gap-1"><ArrowUp className="size-3" /><ArrowDown className="size-3" /> Navigate</span>
+          <span className="flex items-center gap-1"><CornerDownLeft className="size-3" /> Open</span>
+        </div>
       </div>
-    </div>,
-    document.body,
+    </WorkspaceDialog>
   );
 }

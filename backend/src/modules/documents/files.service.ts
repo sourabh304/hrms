@@ -22,6 +22,7 @@ export interface UploadedFile {
 @Injectable()
 export class FilesService {
   private readonly root: string;
+  private readonly inDatabase: boolean;
 
   constructor(
     @InjectRepository(StoredFile) private readonly repo: Repository<StoredFile>,
@@ -29,7 +30,8 @@ export class FilesService {
     config: ConfigService,
   ) {
     this.root = resolve(config.get<string>('uploads.dir') ?? 'uploads');
-    mkdirSync(this.root, { recursive: true });
+    this.inDatabase = config.get<string>('uploads.storage') === 'database';
+    if (!this.inDatabase) mkdirSync(this.root, { recursive: true });
   }
 
   isAllowedType(mime: string) {
@@ -38,22 +40,25 @@ export class FilesService {
 
   async store(file: UploadedFile, user: AuthUser, visibility = FileVisibility.PRIVATE, linkedEmployeeId?: string | null) {
     const month = new Date().toISOString().slice(0, 7);
-    const dir = join(this.root, month);
-    mkdirSync(dir, { recursive: true });
     const name = `${randomUUID()}${extname(file.originalname).toLowerCase().slice(0, 10)}`;
-    writeFileSync(join(dir, name), file.buffer);
+    if (!this.inDatabase) {
+      const dir = join(this.root, month);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, name), file.buffer);
+    }
     const saved = await this.repo.save(
       this.repo.create({
         originalName: file.originalname.slice(0, 255),
         mimeType: file.mimetype,
         size: file.size,
         storagePath: `${month}/${name}`,
+        content: this.inDatabase ? file.buffer : null,
         visibility,
         uploadedById: user.employeeId,
         linkedEmployeeId: linkedEmployeeId ?? user.employeeId,
       }),
     );
-    const { storagePath, ...meta } = saved;
+    const { storagePath, content, ...meta } = saved;
     return { ...meta, url: `/api/v1/files/${saved.id}` };
   }
 
@@ -61,9 +66,9 @@ export class FilesService {
     await this.repo.update(fileId, patch);
   }
 
-  /** Resolve an absolute path after enforcing access rules. */
+  /** Resolve the file's bytes (database) or absolute path (disk) after enforcing access rules. */
   async resolveForDownload(id: string, user: AuthUser) {
-    const file = await this.repo.createQueryBuilder('f').addSelect('f.storagePath').where('f.id = :id', { id }).getOne();
+    const file = await this.repo.createQueryBuilder('f').addSelect('f.storagePath').addSelect('f.content').where('f.id = :id', { id }).getOne();
     if (!file) throw new NotFoundException('File not found');
 
     const me = user.employeeId;
@@ -79,8 +84,10 @@ export class FilesService {
     }
     if (!allowed) throw new ForbiddenException('You do not have access to this file');
 
+    if (file.content) return { file, content: file.content, absolute: null };
+
     const absolute = resolve(this.root, file.storagePath);
     if (!absolute.startsWith(this.root)) throw new ForbiddenException();
-    return { file, absolute };
+    return { file, content: null, absolute };
   }
 }

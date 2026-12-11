@@ -1,6 +1,6 @@
 import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { Observable, tap } from 'rxjs';
+import { Observable, catchError, concatMap } from 'rxjs';
 import type { AuthUser } from '../../common/auth/auth-user.js';
 import { AuditService } from './audit.service.js';
 
@@ -57,7 +57,7 @@ export class AuditInterceptor implements NestInterceptor {
     const write = (statusCode: number) => {
       const { resource, resourceId, action } = describe(req);
       const user = req.user;
-      this.audit.record({
+      return this.audit.record({
         userId: user?.id ?? null,
         userEmail: user?.email ?? (typeof req.body?.email === 'string' ? req.body.email : null),
         action,
@@ -72,11 +72,16 @@ export class AuditInterceptor implements NestInterceptor {
       });
     };
 
+    // The audit row is written before the response goes out, so it is not lost when a
+    // serverless function is frozen right after replying.
     return next.handle().pipe(
-      tap({
-        next: () => write(context.switchToHttp().getResponse<Response>().statusCode),
-        error: (err: { status?: number; getStatus?: () => number }) =>
-          write(err.getStatus?.() ?? err.status ?? 500),
+      concatMap(async (data) => {
+        await write(context.switchToHttp().getResponse<Response>().statusCode);
+        return data;
+      }),
+      catchError(async (err: { status?: number; getStatus?: () => number }) => {
+        await write(err.getStatus?.() ?? err.status ?? 500);
+        throw err;
       }),
     );
   }

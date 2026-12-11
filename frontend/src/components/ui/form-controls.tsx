@@ -2,7 +2,7 @@ import { forwardRef, type InputHTMLAttributes, type ReactNode, type SelectHTMLAt
 import { cn } from '@/lib/utils';
 
 const control =
-  'w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground/70 transition-colors focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-danger';
+  'w-full min-w-0 rounded-md border border-input bg-card/80 px-3 text-sm text-foreground shadow-xs placeholder:text-muted-foreground enabled:hover:border-muted-foreground/60 focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20 enabled:focus:hover:border-ring disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-65 aria-invalid:border-danger aria-invalid:focus:ring-danger/20 motion-safe:transition-[border-color,box-shadow] motion-safe:duration-150';
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(({ className, ...props }, ref) => (
   <input ref={ref} className={cn(control, 'h-9', className)} {...props} />
@@ -40,7 +40,7 @@ Select.displayName = 'Select';
 
 export function Label({ children, htmlFor, required }: { children: ReactNode; htmlFor?: string; required?: boolean }) {
   return (
-    <label htmlFor={htmlFor} className="mb-1.5 block text-xs font-medium text-foreground">
+    <label htmlFor={htmlFor} className="mb-1.5 block text-[13px] leading-5 font-medium text-foreground">
       {children}
       {required && <span className="ml-0.5 text-danger">*</span>}
     </label>

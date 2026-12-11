@@ -4,21 +4,27 @@
 
 /* ── Design tokens ─────────────────────────────────────── */
 :root {
-  --background: #f5f6fa;
-  --foreground: #0f172a;
+  --background: #f2ece5;
+  --glass-tint: #ffffff;
+  --glass-edge: rgb(255 255 255 / 86%);
+  --glass-shadow: rgb(67 43 22 / 18%);
+  --wash-start: #e6d7c8;
+  --wash-end: #f2dfce;
+  --wash-base: #e6dddf;
+  --foreground: #30271f;
   --card: #ffffff;
-  --card-foreground: #0f172a;
-  --muted: #f1f4f9;
-  --muted-foreground: #5b6477;
-  --border: #e3e7ef;
-  --input: #d7dce6;
-  --ring: #6366f1;
+  --card-foreground: #30271f;
+  --muted: #efe8e1;
+  --muted-foreground: #685b50;
+  --border: #d8cbc0;
+  --input: #b9a99c;
+  --ring: #8c5c32;
 
-  --primary: #4f46e5;
-  --primary-hover: #4338ca;
+  --primary: #66462f;
+  --primary-hover: #513624;
   --primary-foreground: #ffffff;
-  --primary-soft: #eef0ff;
-  --primary-soft-foreground: #3730a3;
+  --primary-soft: #f4e1cf;
+  --primary-soft-foreground: #613d24;
 
   --success: #15803d;
   --success-soft: #e8f7ee;
@@ -29,43 +35,47 @@
   --info: #0369a1;
   --info-soft: #e5f3fb;
 
-  --sidebar: #0e1424;
-  --sidebar-foreground: #c9d0e0;
-  --sidebar-muted: #7a849b;
-  --sidebar-active: #1d2640;
-  --sidebar-border: #1c2438;
+  --sidebar: #221c18;
+  --sidebar-foreground: #f6e9db;
+  --sidebar-muted: #bcac9d;
+  --sidebar-active: #362d27;
+  --sidebar-border: #504239;
 
-  /* Categorical series — validated (CVD + normal-vision) against the card surface.
-     Fixed order; never cycled. Slots 3–5 are < 3:1 on white, so charts using
-     them ship direct labels or a table view. */
-  --series-1: #2a78d6;
-  --series-2: #eb6834;
-  --series-3: #1baf7a;
+  /* Keep series order stable across charts and themes. */
+  --series-1: #7649a4;
+  --series-2: #c34e16;
+  --series-3: #137d51;
   --series-4: #eda100;
   --series-5: #e87ba4;
   --series-6: #008300;
   --series-7: #4a3aa7;
   --series-8: #e34948;
-  --chart-grid: #e8ebf1;
-  --chart-axis: #8a93a6;
+  --chart-grid: #e4d9cf;
+  --chart-axis: #736459;
 }
 
 .dark {
-  --background: #0a0e1a;
-  --foreground: #e6e9f2;
-  --card: #111728;
-  --card-foreground: #e6e9f2;
-  --muted: #182036;
-  --muted-foreground: #95a0b8;
-  --border: #222b42;
-  --input: #2c3650;
-  --ring: #818cf8;
+  --background: #100e0d;
+  --glass-tint: #211d1c;
+  --glass-edge: rgb(255 218 179 / 11%);
+  --glass-shadow: rgb(0 0 0 / 64%);
+  --wash-start: #201a17;
+  --wash-end: #241c18;
+  --wash-base: #221d21;
+  --foreground: #f5e4d1;
+  --card: #211d1b;
+  --card-foreground: #f5e4d1;
+  --muted: #302924;
+  --muted-foreground: #beaea0;
+  --border: #483c32;
+  --input: #68594c;
+  --ring: #eacaa7;
 
-  --primary: #6d66f6;
-  --primary-hover: #7f79ff;
-  --primary-foreground: #ffffff;
-  --primary-soft: #1e2250;
-  --primary-soft-foreground: #c7c9ff;
+  --primary: #ffdfbd;
+  --primary-hover: #ffead5;
+  --primary-foreground: #2c2118;
+  --primary-soft: #3c3028;
+  --primary-soft-foreground: #f3d9bb;
 
   --success: #4ade80;
   --success-soft: #11291c;
@@ -76,23 +86,23 @@
   --info: #38bdf8;
   --info-soft: #0f2533;
 
-  --sidebar: #070a13;
-  --sidebar-foreground: #c9d0e0;
-  --sidebar-muted: #6b7590;
-  --sidebar-active: #161d33;
-  --sidebar-border: #151b2c;
+  --sidebar: #191513;
+  --sidebar-foreground: #f6e9db;
+  --sidebar-muted: #b8a797;
+  --sidebar-active: #362e28;
+  --sidebar-border: #473c34;
 
-  /* Same hues, stepped for the dark surface (validated against #111728). */
-  --series-1: #3987e5;
-  --series-2: #d95926;
-  --series-3: #199e70;
+  /* Chart accents on smoked glass. */
+  --series-1: #a97bd4;
+  --series-2: #ff6827;
+  --series-3: #2fa46e;
   --series-4: #c98500;
   --series-5: #d55181;
   --series-6: #008300;
   --series-7: #9085e9;
   --series-8: #e66767;
-  --chart-grid: #1f2840;
-  --chart-axis: #7d88a1;
+  --chart-grid: #453b35;
+  --chart-axis: #b6a395;
 }
 
 @theme inline {
@@ -128,6 +138,20 @@
 }
 
 @layer base {
+  .workspace-sidebar {
+    --sidebar: #f2eae0;
+    --sidebar-foreground: #392c20;
+    --sidebar-muted: #6f5c4d;
+    --sidebar-active: #ebd4ba;
+    --sidebar-border: #d9cbbd;
+  }
+  .dark .workspace-sidebar {
+    --sidebar: #241f1b;
+    --sidebar-foreground: #f6e6d5;
+    --sidebar-muted: #c6b4a3;
+    --sidebar-active: #4b3a2e;
+    --sidebar-border: #483c33;
+  }
   * {
     border-color: var(--border);
   }
@@ -149,7 +173,59 @@
   }
 }
 
+@media screen {
+  body {
+    background-image:
+      radial-gradient(ellipse at 8% 12%, var(--wash-start), transparent 55%),
+      radial-gradient(ellipse at 96% 32%, var(--wash-end), transparent 54%),
+      radial-gradient(ellipse at 48% 94%, var(--wash-base), transparent 62%);
+    background-size: 100% 100vh;
+    background-repeat: no-repeat;
+  }
+
+  .glass-panel {
+    --surface-tint: var(--glass-tint);
+    --surface-opacity: 77%;
+    background-color: var(--surface-tint);
+    background-image: linear-gradient(160deg, color-mix(in srgb, var(--glass-edge) 46%, transparent), transparent 48%);
+    border-color: color-mix(in srgb, var(--glass-edge) 28%, var(--border));
+    box-shadow: inset 0 1px var(--glass-edge), 0 8px 22px -12px var(--glass-shadow);
+  }
+  .glass-overlay { --surface-opacity: 90%; }
+  .workspace-sidebar.glass-panel {
+    --surface-tint: var(--sidebar);
+    --surface-opacity: 82%;
+  }
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .glass-panel {
+      background-color: color-mix(in srgb, var(--surface-tint) var(--surface-opacity), transparent);
+      -webkit-backdrop-filter: blur(14px) saturate(115%);
+      backdrop-filter: blur(14px) saturate(115%);
+    }
+    .glass-panel .glass-panel {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    .glass-panel {
+      background: var(--surface-tint);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+}
+
 @layer utilities {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .content-enter {
+      animation: content-enter 180ms cubic-bezier(.2,.7,.3,1);
+    }
+  }
+  @keyframes content-enter {
+    from { opacity: .72; }
+    to { opacity: 1; }
+  }
   .scrollbar-thin {
     scrollbar-width: thin;
     scrollbar-color: var(--input) transparent;

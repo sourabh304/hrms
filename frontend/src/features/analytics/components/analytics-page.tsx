@@ -22,7 +22,7 @@ export function AnalyticsPage() {
     <div className="space-y-6">
       <PageHeader title="People analytics" description="Real-time workforce insights across the organization." />
 
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-8">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-4 2xl:grid-cols-8">
         <StatCard label="Headcount" value={s.headcount} icon={Users} />
         <StatCard label="New hires (month)" value={s.newHiresThisMonth} icon={UserPlus} tone="success" />
         <StatCard label="Attrition (12m)" value={`${s.attritionRate12m}%`} icon={TrendingDown} tone="warning" />

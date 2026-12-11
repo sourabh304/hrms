@@ -1,10 +1,11 @@
 'use client';
 
 import { format, parseISO } from 'date-fns';
-import { ArrowRight, Cake, CheckCircle2, Circle, FileCheck2, Gift, ListChecks, PartyPopper, Target, Users } from 'lucide-react';
+import { ArrowRight, Cake, CalendarDays, CheckCircle2, Circle, FileCheck2, Gift, ListChecks, PartyPopper, Target } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { StatusBadge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Avatar, EmptyState, PersonCell, Progress, Skeleton } from '@/components/ui/misc';
 import { useAnnouncements } from '@/features/announcements/api';
@@ -18,9 +19,9 @@ import { useInbox } from '@/features/workflow/api';
 import { WORKFLOW_LABELS } from '@/features/workflow/types';
 import { cn, formatDate, humanize, timeAgo, todayISO } from '@/lib/utils';
 
-const ViewAll = ({ href, label = 'View all' }: { href: string; label?: string }) => (
-  <Link href={href} className="flex items-center gap-1 text-xs font-medium text-primary hover:underline">
-    {label} <ArrowRight className="h-3 w-3" />
+export const DashboardLink = ({ href, label = 'View all' }: { href: string; label?: string }) => (
+  <Link href={href} className="group inline-flex min-h-7 items-center gap-1.5 rounded-md px-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary-soft">
+    {label} <ArrowRight aria-hidden className="size-3.5 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
   </Link>
 );
 
@@ -28,7 +29,7 @@ export function ApprovalsWidget() {
   const { data = [], isLoading } = useInbox();
   return (
     <Card>
-      <CardHeader title="Pending approvals" description={`${data.length} waiting on you`} action={<ViewAll href="/inbox" label="Open inbox" />} />
+      <CardHeader title="Pending approvals" description={isLoading ? undefined : `${data.length} waiting on you`} action={<DashboardLink href="/inbox" label="Open inbox" />} />
       {isLoading ? (
         <Skeleton className="m-5 h-32" />
       ) : !data.length ? (
@@ -37,7 +38,7 @@ export function ApprovalsWidget() {
         <ul className="divide-y divide-border">
           {data.slice(0, 4).map(({ request: r, step }) => (
             <li key={r.id}>
-              <Link href="/inbox" className="flex items-center gap-3 px-5 py-3 hover:bg-muted/50">
+              <Link href="/inbox" className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50">
                 <Avatar name={r.requester.fullName} src={r.requester.avatarUrl} size="sm" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{r.title}</p>
@@ -60,31 +61,31 @@ export function TeamTodayWidget() {
   const out = data?.rows.filter((r) => r.status === 'ON_LEAVE' || r.status === 'ABSENT' || r.status === 'NOT_MARKED') ?? [];
   return (
     <Card>
-      <CardHeader title="Your team today" action={<ViewAll href="/attendance" />} />
+      <CardHeader title="Your team today" action={<DashboardLink href="/attendance" />} />
       {isLoading || !data ? (
         <Skeleton className="m-5 h-28" />
       ) : (
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-3 gap-2 text-center">
+          <dl className="grid grid-cols-3 divide-x divide-border rounded-lg border border-border bg-muted/35 py-3 text-center">
             {[
               ['In', data.summary.present, 'text-success'],
               ['On leave', data.summary.onLeave, 'text-info'],
               ['Not in yet', data.summary.absent + data.summary.notMarked, 'text-muted-foreground'],
             ].map(([label, n, cls]) => (
-              <div key={label as string} className="rounded-lg bg-muted py-2">
-                <p className={cn('text-xl font-semibold', cls as string)}>{n}</p>
-                <p className="text-[11px] text-muted-foreground">{label}</p>
+              <div key={label as string} className="flex flex-col gap-1">
+                <dt className="text-xs text-muted-foreground">{label}</dt>
+                <dd className={cn('tabular text-xl font-semibold leading-tight', cls as string)}>{n}</dd>
               </div>
             ))}
-          </div>
-          <ul className="space-y-2">
+          </dl>
+          <ul className="divide-y divide-border">
             {out.slice(0, 4).map((r) => (
-              <li key={r.employee.id} className="flex items-center justify-between">
+              <li key={r.employee.id} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
                 <PersonCell name={r.employee.fullName} src={r.employee.avatarUrl} size="xs" subtitle={r.employee.designation} />
                 <StatusBadge status={r.status} label={r.leaveType ?? undefined} />
               </li>
             ))}
-            {!out.length && <p className="text-center text-xs text-muted-foreground">Everyone is in 🎯</p>}
+            {!out.length && <li className="flex items-center justify-center gap-2 text-xs text-muted-foreground"><CheckCircle2 className="size-4 text-success" aria-hidden />Everyone is in</li>}
           </ul>
         </CardContent>
       )}
@@ -98,7 +99,7 @@ export function MyTasksWidget() {
   const today = todayISO();
   return (
     <Card>
-      <CardHeader title="My tasks" description="Onboarding & offboarding checklist items assigned to you" action={<ViewAll href="/onboarding" />} />
+      <CardHeader title="My tasks" description="Your onboarding and offboarding checklist" action={<DashboardLink href="/onboarding" />} />
       {isLoading ? (
         <Skeleton className="m-5 h-28" />
       ) : !data.length ? (
@@ -107,16 +108,17 @@ export function MyTasksWidget() {
         <ul className="divide-y divide-border">
           {data.slice(0, 5).map((t) => (
             <li key={t.id} className="flex items-start gap-3 px-5 py-3">
-              <button
+              <Button variant="ghost" size="icon-sm"
                 onClick={async () => {
                   await update.mutateAsync({ id: t.id, status: 'DONE' });
                   toast.success('Task completed');
                 }}
-                className="mt-0.5 cursor-pointer text-muted-foreground hover:text-success"
+                loading={update.isPending && update.variables?.id === t.id}
+                className="-ml-1.5 text-muted-foreground hover:bg-success-soft hover:text-success"
                 aria-label={`Mark "${t.title}" done`}
               >
-                <Circle className="h-4 w-4" />
-              </button>
+                {!(update.isPending && update.variables?.id === t.id) && <Circle className="h-4 w-4" />}
+              </Button>
               <div className="min-w-0 flex-1">
                 <p className="text-sm">{t.title}</p>
                 <p className="text-xs text-muted-foreground">
@@ -136,7 +138,7 @@ export function GoalsWidget() {
   const { data = [], isLoading } = useGoals('me');
   return (
     <Card>
-      <CardHeader title="My goals" action={<ViewAll href="/performance" />} />
+      <CardHeader title="My goals" action={<DashboardLink href="/performance" />} />
       {isLoading ? (
         <Skeleton className="m-5 h-28" />
       ) : !data.length ? (
@@ -164,7 +166,7 @@ export function AcknowledgmentsWidget() {
   if (!data.length) return null;
   return (
     <Card className="border-warning/40">
-      <CardHeader title="Action required: policy acknowledgments" description="Please read and confirm these company policies" action={<ViewAll href="/documents" />} />
+      <CardHeader className="rounded-t-[inherit] bg-warning-soft/50" title="Policy acknowledgments" description="Please read and confirm these company policies" action={<DashboardLink href="/documents" />} />
       <ul className="divide-y divide-border">
         {data.map((d) => (
           <li key={d.id} className="flex items-center gap-3 px-5 py-3">
@@ -172,15 +174,14 @@ export function AcknowledgmentsWidget() {
             <span className="flex-1 text-sm">
               {d.title} <span className="text-xs text-muted-foreground">v{d.version}</span>
             </span>
-            <button
-              className="cursor-pointer text-xs font-medium text-primary hover:underline"
+            <Button size="sm" variant="outline" loading={ack.isPending && ack.variables === d.id}
               onClick={async () => {
                 await ack.mutateAsync(d.id);
                 toast.success(`Acknowledged ${d.title}`);
               }}
             >
               I acknowledge
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
@@ -192,9 +193,11 @@ export function AnnouncementsWidget() {
   const { data = [], isLoading } = useAnnouncements();
   return (
     <Card>
-      <CardHeader title="Announcements" action={<ViewAll href="/announcements" />} />
+      <CardHeader title="Announcements" action={<DashboardLink href="/announcements" />} />
       {isLoading ? (
         <Skeleton className="m-5 h-32" />
+      ) : !data.length ? (
+        <EmptyState title="No announcements" className="py-8" />
       ) : (
         <ul className="divide-y divide-border">
           {data.slice(0, 3).map((a) => (
@@ -206,7 +209,6 @@ export function AnnouncementsWidget() {
               </p>
             </li>
           ))}
-          {!data.length && <EmptyState title="No announcements" className="py-8" />}
         </ul>
       )}
     </Card>
@@ -234,7 +236,7 @@ export function CelebrationsWidget() {
                   {c.type === 'BIRTHDAY' ? 'Birthday' : `${c.years}-year work anniversary`}
                 </p>
               </div>
-              <span className="text-xs font-medium">{c.date === todayISO() ? 'Today 🎉' : format(parseISO(c.date), 'MMM d')}</span>
+              <span className="shrink-0 text-xs font-medium">{c.date === todayISO() ? 'Today' : format(parseISO(c.date), 'MMM d')}</span>
             </li>
           ))}
         </ul>
@@ -247,9 +249,11 @@ export function HolidaysWidget() {
   const { data = [], isLoading } = useUpcomingHolidays(4);
   return (
     <Card>
-      <CardHeader title="Upcoming holidays" action={<ViewAll href="/holidays" />} />
+      <CardHeader title="Upcoming holidays" action={<DashboardLink href="/holidays" />} />
       {isLoading ? (
         <Skeleton className="m-5 h-28" />
+      ) : !data.length ? (
+        <EmptyState icon={CalendarDays} title="No upcoming holidays" className="py-8" />
       ) : (
         <ul className="divide-y divide-border">
           {data.map((h) => (
@@ -266,7 +270,6 @@ export function HolidaysWidget() {
               </div>
             </li>
           ))}
-          {!data.length && <EmptyState icon={Users} title="No upcoming holidays" className="py-8" />}
         </ul>
       )}
     </Card>

@@ -26,7 +26,7 @@ export function PayslipView({ id }: { id: string }) {
       <Card className="mx-auto max-w-3xl p-8 print:border-0 print:shadow-none">
         <div className="flex items-start justify-between border-b border-border pb-6">
           <div className="flex items-center gap-3">
-            <LogoMark className="h-10 w-10" />
+            <LogoMark className="w-20" />
             <div>
               <p className="text-lg font-semibold">{p.company?.name}</p>
               <p className="text-xs text-muted-foreground">{p.company?.legalName}</p>

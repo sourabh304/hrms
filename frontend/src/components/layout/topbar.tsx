@@ -1,8 +1,8 @@
 'use client';
 
-import { Bell, CheckCheck, KeyRound, LogOut, Menu, Moon, Search, Sun, UserCircle } from 'lucide-react';
+import { Bell, CheckCheck, ChevronDown, ChevronRight, KeyRound, LogOut, Menu, Moon, Search, Sun, UserCircle } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from '@/components/theme';
 import { Button } from '@/components/ui/button';
 import { Dropdown, DropdownItem } from '@/components/ui/dropdown';
@@ -10,6 +10,7 @@ import { Avatar } from '@/components/ui/misc';
 import { useLogout, useSession } from '@/features/auth/api';
 import { useMarkAllRead, useMarkRead, useNotifications } from '@/features/notifications/api';
 import { cn, humanize, timeAgo } from '@/lib/utils';
+import { NAVIGATION } from './nav-config';
 
 const NOTE_DOT = { INFO: 'bg-info', SUCCESS: 'bg-success', WARNING: 'bg-warning', ACTION: 'bg-primary' } as const;
 
@@ -22,9 +23,9 @@ function NotificationBell() {
 
   return (
     <Dropdown
-      className="w-[22rem]"
-      trigger={({ toggle }) => (
-        <Button variant="ghost" size="icon" onClick={toggle} aria-label={`Notifications (${unread} unread)`} className="relative">
+      className="right-[-2.75rem] w-[min(22rem,calc(100vw-2rem))] sm:right-0"
+      trigger={({ toggle, open }) => (
+        <Button variant="ghost" size="icon" onClick={toggle} aria-expanded={open} aria-label={`Notifications (${unread} unread)`} className="relative">
           <Bell className="h-[18px] w-[18px]" />
           {unread > 0 && (
             <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[9px] font-bold text-white">
@@ -77,39 +78,53 @@ function NotificationBell() {
 
 export function Topbar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const modulePath = '/' + pathname.split('/')[1];
+  const section = NAVIGATION.find((group) => group.items.some((item) => item.href === modulePath));
+  const page = section?.items.find((item) => item.href === modulePath);
   const { data: user } = useSession();
   const logout = useLogout();
   const { theme, toggle } = useTheme();
   const name = user?.employee?.fullName ?? user?.email;
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-card/85 px-4 backdrop-blur md:px-6">
-      <Button variant="ghost" size="icon" className="md:hidden" onClick={onMenu} aria-label="Open navigation">
+    <header className="glass-panel glass-overlay no-print sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-card px-3 sm:gap-3 md:px-6 xl:px-8">
+      <Button variant="ghost" size="icon" className="md:hidden" onClick={onMenu} aria-haspopup="dialog" aria-label="Open navigation">
         <Menu className="h-5 w-5" />
       </Button>
 
+      {page && section && (
+        <div className="mr-auto hidden min-w-0 items-center gap-2 text-sm xl:flex" aria-label="Current workspace section">
+          <span className="truncate text-muted-foreground">{section.title}</span>
+          <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+          <span className="truncate font-medium">{page.label}</span>
+        </div>
+      )}
       <button
         onClick={onSearch}
-        className="flex h-9 w-full max-w-md cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-muted/60 px-3 text-sm text-muted-foreground transition-colors hover:border-input"
+        aria-label="Search people and pages"
+        aria-haspopup="dialog"
+        className="flex h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md border border-border bg-muted/45 px-2.5 text-sm text-muted-foreground hover:border-input hover:bg-muted motion-safe:transition-colors sm:max-w-80 xl:max-w-64"
       >
         <Search className="h-4 w-4" />
         <span className="flex-1 truncate text-left">Search people, pages…</span>
         <kbd className="hidden rounded border border-border bg-card px-1.5 text-[10px] sm:inline">Ctrl K</kbd>
       </button>
 
-      <div className="ml-auto flex items-center gap-1">
+      <div className="ml-auto flex shrink-0 items-center gap-0.5 xl:ml-0">
         <Button variant="ghost" size="icon" onClick={toggle} aria-label="Toggle theme">
           {theme === 'dark' ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
         </Button>
         <NotificationBell />
         <Dropdown
-          trigger={({ toggle: open }) => (
-            <button onClick={open} className="ml-1 flex cursor-pointer items-center gap-2.5 rounded-lg p-1 pr-2 hover:bg-muted" aria-label="Account menu">
+          trigger={({ toggle: openMenu, open }) => (
+            <button onClick={openMenu} className="ml-1 flex cursor-pointer items-center gap-2 rounded-md p-1 hover:bg-muted motion-safe:transition-colors sm:px-2" aria-expanded={open} aria-label="Account menu">
               <Avatar name={name} src={user?.employee?.avatarUrl} size="sm" />
-              <span className="hidden text-left leading-tight lg:block">
-                <span className="block text-sm font-medium">{name}</span>
-                <span className="block text-[11px] text-muted-foreground">{user?.employee?.designation?.title ?? humanize(user?.roles[0])}</span>
+              <span className="hidden max-w-40 text-left leading-tight lg:block">
+                <span className="block truncate text-sm font-medium">{name}</span>
+                <span className="block truncate text-[11px] text-muted-foreground">{user?.employee?.designation?.title ?? humanize(user?.roles[0])}</span>
               </span>
+              <ChevronDown aria-hidden className={cn('hidden size-3.5 text-muted-foreground motion-safe:transition-transform lg:block', open && 'rotate-180')} />
             </button>
           )}
         >

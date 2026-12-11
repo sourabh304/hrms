@@ -2,7 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { X } from 'lucide-react';
 import { Logo } from '@/components/brand';
+import { Button } from '@/components/ui/button';
 import { useAccess } from '@/features/auth/api';
 import { useInboxCount } from '@/features/workflow/api';
 import { cn } from '@/lib/utils';
@@ -15,14 +17,19 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const sections = visibleNavigation(user?.permissions ?? []);
 
   return (
-    <aside className="flex h-full w-64 flex-col bg-sidebar text-sidebar-foreground">
-      <div className="flex h-16 shrink-0 items-center border-b border-sidebar-border px-5">
+    <aside className="workspace-sidebar glass-panel relative flex h-full w-64 flex-col overflow-hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
+      <div className="relative flex h-16 shrink-0 items-center border-b border-sidebar-border px-5">
         <Link href="/dashboard" onClick={onNavigate}>
           <Logo inverted />
         </Link>
+        {onNavigate && (
+          <Button variant="ghost" size="icon-sm" className="ml-auto text-sidebar-muted hover:bg-sidebar-active" onClick={onNavigate} aria-label="Close navigation">
+            <X className="size-4" />
+          </Button>
+        )}
       </div>
 
-      <nav className="scrollbar-thin flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Main">
+      <nav className="scrollbar-thin relative min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-5" aria-label="Main">
         {sections.map((section) => (
           <div key={section.title}>
             <p className="mb-1.5 px-3 text-[10px] font-semibold tracking-[0.14em] text-sidebar-muted uppercase">{section.title}</p>
@@ -37,14 +44,14 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                       onClick={onNavigate}
                       aria-current={active ? 'page' : undefined}
                       className={cn(
-                        'group flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors',
-                        active ? 'bg-sidebar-active text-white' : 'text-sidebar-foreground/80 hover:bg-sidebar-active/60 hover:text-white',
+                        'group relative flex min-h-9 items-center gap-3 rounded-full px-3 py-2 text-[13px] leading-5 font-medium motion-safe:transition-colors',
+                        active ? 'bg-primary-soft font-semibold text-primary-soft-foreground dark:bg-primary dark:text-primary-foreground' : 'hover:bg-sidebar-active/60',
                       )}
                     >
-                      <item.icon className={cn('h-4 w-4 shrink-0', active ? 'text-indigo-300' : 'text-sidebar-muted group-hover:text-sidebar-foreground')} />
-                      <span className="flex-1 truncate">{item.label}</span>
+                      <item.icon aria-hidden className={cn('relative h-4 w-4 shrink-0 motion-safe:transition-colors', active ? 'text-current' : 'text-sidebar-muted group-hover:text-sidebar-foreground')} />
+                      <span className="relative flex-1 truncate">{item.label}</span>
                       {count > 0 && (
-                        <span className="rounded-full bg-primary px-1.5 py-px text-[10px] font-semibold text-white tabular">{count}</span>
+                        <span className="relative rounded-full bg-sidebar-foreground px-1.5 py-px text-[10px] font-semibold text-sidebar tabular">{count}</span>
                       )}
                     </Link>
                   </li>
@@ -55,8 +62,9 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </nav>
 
-      <div className="border-t border-sidebar-border px-5 py-3 text-[11px] text-sidebar-muted">
-        Segue HRMS · v1.0
+      <div className="relative flex items-center justify-between border-t border-sidebar-border px-5 py-3 text-[11px] text-sidebar-muted">
+        <span>Segue HRMS</span>
+        <span className="rounded border border-sidebar-border px-1.5 py-px">v1.0</span>
       </div>
     </aside>
   );
