@@ -33,7 +33,7 @@ $env:DB_TYPE="postgres"; $env:DATABASE_URL="postgresql://USER:PASSWORD@ep-xxxx.R
 (set `$env:ROOT_ADMIN_PASSWORD` first to choose it). Forgot it later: `npm run root:reset-password`.
 Alternative: set `ROOT_ADMIN_PASSWORD` in the API's Vercel env; the root is created at first boot if missing.
 
-**Simplest:** skip `root:create`. After deploy, sign in with `it.accounts@segueit.com` and any password: the
+**Simplest:** skip both commands. On first start the API creates the platform tables itself if they are missing. After deploy, sign in with `it.accounts@segueit.com` and any password: the
 sign-in page asks you to create the root password (only until root has signed in once, so do it right away).
 
 Workspaces are created from the root console after deploy; each gets its own schema (`ws_…`).

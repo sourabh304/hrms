@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, Req, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiTags } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
+import { Throttle } from '../../common/guards/rate-limit.guard.js';
 import type { Request, Response } from 'express';
 import { sessionCookies } from '../auth/auth.controller.js';
 import { ROOT_REFRESH_COOKIE } from '../auth/auth.constants.js';
@@ -40,7 +40,7 @@ export class PlatformController {
 
   /** First-run: choose the root password on the sign-in page (only until root has signed in once). */
   @Public()
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Throttle({ limit: 5, ttl: 60_000 })
   @Post('auth/setup')
   @HttpCode(200)
   async setup(@Body() dto: RootSetupDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
@@ -85,7 +85,7 @@ export class PlatformController {
   }
 
   @RootOnly()
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Throttle({ limit: 10, ttl: 60_000 })
   @Post('auth/change-password')
   @HttpCode(204)
   async changePassword(@CurrentRoot() root: RootPrincipal, @Body() dto: RootChangePasswordDto) {

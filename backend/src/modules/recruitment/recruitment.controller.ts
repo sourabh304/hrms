@@ -1,7 +1,7 @@
 import { requireTenant } from '../../tenancy/tenant-context.js';
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
+import { Throttle } from '../../common/guards/rate-limit.guard.js';
 import type { AuthUser } from '../../common/auth/auth-user.js';
 import { Permission } from '../../common/auth/roles.js';
 import { CurrentUser, Public, RequirePermissions } from '../../common/decorators/index.js';
@@ -193,7 +193,7 @@ export class CareersController {
     return this.recruitment.publicJob(id);
   }
 
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Throttle({ limit: 5, ttl: 60_000 })
   @Post('jobs/:id/apply')
   apply(@Param('id', ParseUUIDPipe) id: string, @Body() dto: PublicApplyDto) {
     return this.recruitment.publicApply(id, dto);

@@ -1,7 +1,7 @@
 {
   "name": "segue-hrms-api",
   "version": "0.0.1",
-  "description": "Segue HRMS \u2014 NestJS API",
+  "description": "Segue HRMS — NestJS API",
   "author": "",
   "private": true,
   "license": "UNLICENSED",
@@ -32,7 +32,6 @@
     "@nestjs/platform-express": "^12.0.1",
     "@nestjs/serve-static": "^12.0.0",
     "@nestjs/swagger": "^12.0.2",
-    "@nestjs/throttler": "^6.7.1",
     "@nestjs/typeorm": "^12.0.1",
     "bcryptjs": "^3.0.3",
     "better-sqlite3": "^12.11.1",

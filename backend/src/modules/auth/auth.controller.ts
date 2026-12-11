@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, Post, Req, Res, UnauthorizedException 
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ApiTags } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
+import { Throttle } from '../../common/guards/rate-limit.guard.js';
 import type { CookieOptions, Request, Response } from 'express';
 import { Repository } from 'typeorm';
 import type { AuthUser } from '../../common/auth/auth-user.js';
@@ -77,7 +77,7 @@ export class AuthController {
    * everyone else into the workspace their email belongs to.
    */
   @Public()
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Throttle({ limit: 10, ttl: 60_000 })
   @Post('login')
   @HttpCode(200)
   async login(@Body() dto: LoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
