@@ -10,6 +10,9 @@ export function buildTypeOrmOptions(config: ConfigService): TypeOrmModuleOptions
     autoLoadEntities: true,
     synchronize: config.get<boolean>('db.synchronize'),
     logging: config.get<boolean>('db.logging'),
+    // On Vercel a request must finish within maxDuration: fail fast instead of
+    // TypeORM's default 9 retries x 3 s.
+    ...(process.env.VERCEL ? { retryAttempts: 1, retryDelay: 1000 } : {}),
   };
 
   if (type === 'postgres') {
